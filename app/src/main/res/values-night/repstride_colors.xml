@@ -1,0 +1,12 @@
+<resources>
+    <color name="rs_background">#101210</color>
+    <color name="rs_card">#232923</color>
+    <color name="rs_text">#F0F5ED</color>
+    <color name="rs_muted">#B6C0B2</color>
+    <color name="rs_primary">#B9F568</color>
+    <color name="rs_on_primary">#14220B</color>
+    <color name="rs_hero">#B9F568</color>
+    <color name="rs_hero_text">#14220B</color>
+    <color name="rs_outline">#465044</color>
+    <bool name="rs_light_bars">false</bool>
+</resources>

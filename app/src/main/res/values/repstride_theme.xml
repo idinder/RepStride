@@ -1,0 +1,17 @@
+<resources>
+    <style name="Theme.RepStride.Foundation" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/rs_primary</item>
+        <item name="colorOnPrimary">@color/rs_on_primary</item>
+        <item name="colorSecondaryContainer">@color/rs_hero</item>
+        <item name="colorOnSecondaryContainer">@color/rs_hero_text</item>
+        <item name="colorSurface">@color/rs_card</item>
+        <item name="colorOnSurface">@color/rs_text</item>
+        <item name="colorOnSurfaceVariant">@color/rs_muted</item>
+        <item name="colorOutline">@color/rs_outline</item>
+        <item name="android:colorBackground">@color/rs_background</item>
+        <item name="android:windowLightStatusBar">@bool/rs_light_bars</item>
+        <item name="android:windowLightNavigationBar">@bool/rs_light_bars</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+</resources>
