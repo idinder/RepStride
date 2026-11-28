@@ -1,0 +1,23 @@
+<resources>
+    <string name="rs_name">RepStride</string>
+    <string name="rs_tagline">Train. Track. Progress.</string>
+    <string name="rs_week">THIS WEEK</string>
+    <string name="rs_zero_sessions">0 sessions</string>
+    <string name="rs_journey">Your journey starts today.</string>
+    <string name="rs_running">Running</string>
+    <string name="rs_calisthenics">Calisthenics</string>
+    <string name="rs_zero_distance">0.00</string>
+    <string name="rs_zero_reps">0</string>
+    <string name="rs_km">Kilometres</string>
+    <string name="rs_reps">Repetitions</string>
+    <string name="rs_log">Log activity</string>
+    <string name="rs_recent">Recent activities</string>
+    <string name="rs_no_activities">No activities recorded yet.</string>
+    <string name="rs_home_title">Home</string>
+    <string name="rs_track_title">Track</string>
+    <string name="rs_history_title">History</string>
+    <string name="rs_about_title">About</string>
+    <string name="rs_track_description">Calisthenics and running input forms will be added in the next phase.</string>
+    <string name="rs_history_description">No saved activities yet. Local storage will be added in a later phase.</string>
+    <string name="rs_about_description">RepStride • Version 1.0\nICT602 Mobile Technology and Development.\nDeveloper details and repository link will be added before submission.</string>
+</resources>
