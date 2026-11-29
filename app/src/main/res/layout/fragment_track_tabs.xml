@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="@color/rs_background">
+    <com.google.android.material.button.MaterialButtonToggleGroup
+        android:id="@+id/rsTrackToggle" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:layout_marginStart="20dp"
+        android:layout_marginEnd="20dp" android:layout_marginTop="12dp"
+        android:saveEnabled="false" app:singleSelection="true" app:selectionRequired="true">
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/rsTabWorkout" style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+            android:minHeight="48dp" android:saveEnabled="false" android:text="Calisthenics" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/rsTabRunning" style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+            android:minHeight="48dp" android:saveEnabled="false" android:text="Running" />
+    </com.google.android.material.button.MaterialButtonToggleGroup>
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <androidx.fragment.app.FragmentContainerView android:id="@+id/rsWorkoutHost"
+            android:layout_width="match_parent" android:layout_height="match_parent" />
+        <androidx.fragment.app.FragmentContainerView android:id="@+id/rsRunningHost"
+            android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone" />
+    </FrameLayout>
+</LinearLayout>
