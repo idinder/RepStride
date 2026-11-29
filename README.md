@@ -84,10 +84,10 @@ See the completed test evidence document in the assignment submission. The Andro
 - No cloud synchronization or export/import of the local history. Faster pace or higher reps does not establish better training quality.
 
 ## Developer and repository
-- Student: [enter name]
-- Student number: [enter ID if appropriate for repository visibility]
-- Group / programme: [enter group and programme]
+- Student: [FATHI 'IZZUDDIN BIN MOHAMAD AZHAR]
+- Student number: [2025471384]
+- Group / programme: [CS2703B2]
 - Repository: https://github.com/idinder/RepStride
-- Demonstration: [insert unlisted YouTube URL after recording]
+- Demonstration: [LATER]
 
 AI-assisted development is documented in the accompanying AI Use Declaration. © 2026 RepStride. All rights reserved.
