@@ -16,11 +16,11 @@ RepStride is an offline native Android utility for recreational runners and cali
 <!-- Replace these placeholders with real screenshots from the final Android build. Create docs/screenshots/ in the repository. Remove unused rows. Do not use the concept wireframes as screenshots. -->
 | Home | Workout | Running |
 | --- | --- | --- |
-| ![Home screenshot](docs/screenshots/home.png) | ![Workout screenshot](docs/screenshots/workout.png) | ![Running screenshot](docs/screenshots/running.png) |
+| ![Home screenshot](docs/screenshots/home.jpg) | ![Workout screenshot](docs/screenshots/workout.jpg) | ![Running screenshot](docs/screenshots/running.jpg) |
 
 | History | Timed hold | About |
 | --- | --- | --- |
-| ![History screenshot](docs/screenshots/history.png) | ![Stopwatch screenshot](docs/screenshots/hold.png) | ![About screenshot](docs/screenshots/about.png) |
+| ![History screenshot](docs/screenshots/history.jpg) | ![Stopwatch screenshot](docs/screenshots/hold.jpg) | ![About screenshot](docs/screenshots/about.jpg) |
 
 ## Setup and run
 1. Install Android Studio with the Android SDK required by the project's Gradle configuration.
