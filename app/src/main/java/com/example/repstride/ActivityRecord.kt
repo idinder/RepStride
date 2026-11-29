@@ -16,20 +16,14 @@ data class ActivityRecord(
     val isRun: Boolean get() = run != null
     val title: String get() = run?.input?.type ?: "Calisthenics workout"
     val summary: String get() = run?.let { "${decimal(it.distanceKm)} km • ${RunningCalculator.paceText(it.paceSeconds)} min/km" }
-        ?: workout!!.let { "${it.exercises.size} exercise(s) • ${it.sets} sets • ${it.actual} reps" }
+        ?: workout!!.let { "${it.exercises.size} exercise(s) • ${it.sets} sets" + (if (it.hasReps) " • ${it.actual} reps" else "") + (if (it.hasHolds) " • ${it.holdSeconds} sec holds" else "") }
     fun details(): String = run?.let {
         "Distance: ${decimal(it.distanceKm)} km\nDuration: ${it.input.minutes}m ${it.input.seconds}s\n" +
         "Average pace: ${RunningCalculator.paceText(it.paceSeconds)} min/km\nAverage speed: ${decimal(it.speedKmh)} km/h\n" +
         "Target: ${decimal(it.targetKm)} km\nRemaining: ${decimal(it.remainingKm)} km\n" +
         "Goal completion: ${percent(it.completion)}\n${it.status}"
     } ?: workout!!.let { w ->
-        "Exercises: ${w.exercises.size}\nCompleted sets: ${w.sets}\nTotal repetitions: ${w.actual}\n" +
-        "Target repetitions: ${w.target}\nRemaining reps across exercises: ${w.remaining}\n" +
-        "Goal completion: ${percent(w.completion)}\n${w.status}\n\n" +
-        w.exercises.joinToString("\n\n") { e ->
-            "${e.input.name}\nTarget: ${e.input.targetSets} × ${e.input.targetReps}\nSets: ${e.input.actualReps.joinToString(", ")}\n" +
-            "${e.actual}/${e.target} reps • ${percent(e.completion)}\n${e.status} • Remaining: ${e.remaining}"
-        }
+        "${w.totalsText()}\nGoal completion: ${percent(w.completion)}\n${w.status}\n\n${w.breakdownText()}"
     }
     companion object {
         fun decimal(v: Double) = String.format(Locale.US, "%.2f", v)
@@ -53,8 +47,8 @@ object ActivityComparison {
             if (before == null) "${now.input.name}: first saved record."
             else {
                 val delta = now.actual - before.actual
-                if (delta == 0) "${now.input.name}: same repetitions as previous record."
-                else "${now.input.name}: ${ActivityRecord.percent(abs(delta) * 100.0 / before.actual)} ${if (delta > 0) "more" else "fewer"} repetitions than previous record."
+                if (delta == 0) "${now.input.name}: same ${if (now.input.timed) "hold duration" else "repetitions"} as previous record."
+                else "${now.input.name}: ${ActivityRecord.percent(abs(delta) * 100.0 / before.actual)} ${if (delta > 0) "more" else "fewer"} ${if (now.input.timed) "hold seconds" else "repetitions"} than previous record."
             }
         }
     }

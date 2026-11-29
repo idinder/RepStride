@@ -18,15 +18,16 @@ import com.google.android.material.textfield.TextInputLayout
 import java.util.Locale
 
 class WorkoutFragment : Fragment(R.layout.fragment_track) {
-    private data class ExerciseViews(val card: View, val sets: MutableList<View> = mutableListOf())
+    private data class ExerciseViews(val card: View, val sets: MutableList<View> = mutableListOf(), var timed: Boolean = false)
     private val exercises = mutableListOf<ExerciseViews>()
     private val exerciseNames = arrayOf("Select exercise", "Push-up", "Pull-up", "Chin-up", "Dip",
-        "Squat", "Lunge", "Sit-up", "Leg raise", "Australian pull-up", "Diamond push-up")
+        "Squat", "Lunge", "Sit-up", "Leg raise", "Australian pull-up", "Diamond push-up", "Plank", "Hollow Body Hold", "Pike Push-up", "Calf Raises")
     private lateinit var container: LinearLayout
     private lateinit var report: View
     private lateinit var message: TextView
     private lateinit var addExerciseButton: MaterialButton
     private var restTimer: RestTimerController? = null
+    private var holdDialog: HoldStopwatchDialog? = null
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -58,10 +59,19 @@ class WorkoutFragment : Fragment(R.layout.fragment_track) {
         spinner.adapter = ArrayAdapter(requireContext(), android.R.layout.simple_spinner_item, exerciseNames).apply {
             setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
         }
-        spinner.setSelection((draft?.getInt("type") ?: 0).coerceIn(exerciseNames.indices))
+        val selection = (draft?.getInt("type") ?: 0).coerceIn(exerciseNames.indices)
+        spinner.setSelection(selection)
+        entry.timed = ExerciseUnits.timed(exerciseNames[selection])
         spinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, selected: View?, position: Int, id: Long) {
                 card.findViewById<TextView>(R.id.rsExerciseError).visibility = View.GONE
+                val timed = ExerciseUnits.timed(exerciseNames.getOrElse(position) { "" })
+                if (timed != entry.timed) {
+                    entry.timed = timed
+                    card.findViewById<TextInputEditText>(R.id.rsTargetReps).setText("")
+                    entry.sets.forEach { it.findViewById<TextInputEditText>(R.id.rsActualReps).setText("") }
+                }
+                refreshLabels()
                 invalidateReport()
             }
             override fun onNothingSelected(parent: AdapterView<*>?) { invalidateReport() }
@@ -96,6 +106,13 @@ class WorkoutFragment : Fragment(R.layout.fragment_track) {
         setContainer.addView(row)
         val input = row.findViewById<TextInputEditText>(R.id.rsActualReps)
         input.setText(value)
+        row.findViewById<MaterialButton>(R.id.rsTimeSet).setOnClickListener {
+            if (entry.timed) {
+                holdDialog?.dismiss()
+                holdDialog = HoldStopwatchDialog(requireContext()) { seconds -> input.setText(seconds.toString()) }
+                holdDialog?.show()
+            }
+        }
         watch(input, row.findViewById(R.id.rsActualRepsLayout))
         row.findViewById<MaterialButton>(R.id.rsRemoveSet).setOnClickListener {
             if (entry.sets.size > 1) {
@@ -121,8 +138,13 @@ class WorkoutFragment : Fragment(R.layout.fragment_track) {
                 isEnabled = entry.sets.size < 10
                 contentDescription = "Add set to exercise ${index + 1}"
             }
+            entry.card.findViewById<TextInputLayout>(R.id.rsTargetRepsLayout).hint = if (entry.timed) "Target seconds per set" else "Target repetitions per set"
             entry.sets.forEachIndexed { setIndex, row ->
-                row.findViewById<TextInputLayout>(R.id.rsActualRepsLayout).hint = "Set ${setIndex + 1} repetitions"
+                row.findViewById<TextInputLayout>(R.id.rsActualRepsLayout).hint = if (entry.timed) "Set ${setIndex + 1} seconds" else "Set ${setIndex + 1} repetitions"
+                row.findViewById<MaterialButton>(R.id.rsTimeSet).apply {
+                    visibility = if (entry.timed) View.VISIBLE else View.GONE
+                    contentDescription = "Time exercise ${index + 1}, set ${setIndex + 1}"
+                }
                 row.findViewById<MaterialButton>(R.id.rsRemoveSet).apply {
                     isEnabled = entry.sets.size > 1
                     contentDescription = "Remove exercise ${index + 1}, set ${setIndex + 1}"
@@ -177,8 +199,10 @@ class WorkoutFragment : Fragment(R.layout.fragment_track) {
             error.text = nameError.orEmpty()
             error.visibility = if (nameError == null) View.GONE else View.VISIBLE
             val targetSets = readNumber(card, R.id.rsTargetSets, R.id.rsTargetSetsLayout, 10, "target sets")
-            val targetReps = readNumber(card, R.id.rsTargetReps, R.id.rsTargetRepsLayout, 100, "target repetitions")
-            val actual = entry.sets.map { readNumber(it, R.id.rsActualReps, R.id.rsActualRepsLayout, 100, "actual repetitions") }
+            val max = ExerciseUnits.max(name)
+            val unit = if (ExerciseUnits.timed(name)) "seconds" else "repetitions"
+            val targetReps = readNumber(card, R.id.rsTargetReps, R.id.rsTargetRepsLayout, max, "target $unit")
+            val actual = entry.sets.map { readNumber(it, R.id.rsActualReps, R.id.rsActualRepsLayout, max, "actual $unit") }
             if (nameError != null || targetSets == null || targetReps == null || actual.any { it == null }) {
                 if (firstInvalid == null) firstInvalid = card
             } else {
@@ -206,11 +230,8 @@ class WorkoutFragment : Fragment(R.layout.fragment_track) {
         report.findViewById<TextView>(R.id.rsCompletion).text = percent(result.completion)
         report.findViewById<TextView>(R.id.rsStatus).text = result.status
         report.findViewById<LinearProgressIndicator>(R.id.rsGoalProgress).progress = result.completion.coerceIn(0.0, 100.0).toInt()
-        report.findViewById<TextView>(R.id.rsSummary).text = "Exercises: ${result.exercises.size}\nCompleted sets: ${result.sets}\nTotal repetitions: ${result.actual}\nTarget repetitions: ${result.target}\nRemaining reps across exercises: ${result.remaining}"
-        report.findViewById<TextView>(R.id.rsBreakdown).text = result.exercises.joinToString("\n\n") { exercise ->
-            "${exercise.input.name}\n${exercise.actual} / ${exercise.target} reps • ${percent(exercise.completion)}\n" +
-                "Sets: ${exercise.input.actualReps.joinToString(", ")}\n${exercise.status} • Remaining: ${exercise.remaining}"
-        }
+        report.findViewById<TextView>(R.id.rsSummary).text = result.totalsText()
+        report.findViewById<TextView>(R.id.rsBreakdown).text = result.breakdownText()
         ReportSaver.bind(requireContext(), ActivityRecord(workout = result),
             report.findViewById(R.id.rsWorkoutComparison), report.findViewById(R.id.rsWorkoutSaveFeedback),
             report.findViewById(R.id.rsWorkoutSave), report.findViewById(R.id.rsWorkoutShare))
@@ -243,12 +264,16 @@ class WorkoutFragment : Fragment(R.layout.fragment_track) {
 
     override fun onPause() {
         restTimer?.suspendUpdates()
+        holdDialog?.dismiss() // Unapplied stopwatch time is not a recorded set.
+        holdDialog = null
         super.onPause()
     }
 
     override fun onDestroyView() {
         restTimer?.suspendUpdates()
         restTimer = null
+        holdDialog?.dismiss()
+        holdDialog = null
         exercises.clear()
         super.onDestroyView()
     }

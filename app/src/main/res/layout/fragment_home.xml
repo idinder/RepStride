@@ -37,6 +37,8 @@
           <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:accessibilityHeading="true" android:text="Weekly training details" android:textSize="18sp" android:textColor="@color/rs_text" android:layout_marginTop="0dp" android:textStyle="bold"/>
           <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Completed sets" android:textSize="14sp" android:textColor="@color/rs_muted" android:layout_marginTop="12dp"/>
           <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/rsWeeklySets" android:textSize="20sp" android:textColor="@color/rs_text" android:layout_marginTop="0dp" android:textStyle="bold"/>
+          <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Total hold time" android:textSize="14sp" android:textColor="@color/rs_muted" android:layout_marginTop="12dp"/>
+          <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/rsWeeklyHolds" android:textSize="20sp" android:textColor="@color/rs_text" android:layout_marginTop="0dp" android:textStyle="bold"/>
           <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Distance-weighted average pace" android:textSize="14sp" android:textColor="@color/rs_muted" android:layout_marginTop="12dp"/>
           <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/rsWeeklyPace" android:textSize="20sp" android:textColor="@color/rs_text" android:layout_marginTop="0dp" android:textStyle="bold"/>
           <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Total running time" android:textSize="14sp" android:textColor="@color/rs_muted" android:layout_marginTop="12dp"/>
@@ -49,6 +51,7 @@
           <RadioGroup android:id="@+id/rsChartMode" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:checkedButton="@id/rsChartDistance">
             <RadioButton android:id="@+id/rsChartDistance" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="Running distance" android:textColor="@color/rs_text"/>
             <RadioButton android:id="@+id/rsChartReps" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="Workout repetitions" android:textColor="@color/rs_text"/>
+            <RadioButton android:id="@+id/rsChartHolds" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="Hold duration" android:textColor="@color/rs_text"/>
           </RadioGroup>
           <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/rsChartCaption" android:textSize="12sp" android:textColor="@color/rs_muted" android:layout_marginTop="0dp"/>
           <LinearLayout android:id="@+id/rsChartRows" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>

@@ -68,25 +68,28 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         text(R.id.txtWeeklyDistance, ActivityRecord.decimal(summary.distanceKm))
         text(R.id.txtWeeklyReps, summary.repetitions.toString())
         text(R.id.rsWeeklySets, "${summary.sets} sets")
+        text(R.id.rsWeeklyHolds, "${summary.holdSeconds / 60}m ${summary.holdSeconds % 60}s")
         text(R.id.rsWeeklyPace, summary.averagePaceSeconds?.let { "${RunningCalculator.paceText(it)} min/km" } ?: "—")
         val minutes = summary.durationSeconds / 60
         text(R.id.rsWeeklyDuration, "${minutes / 60}h ${minutes % 60}m ${summary.durationSeconds % 60}s")
-        val workoutMode = root.findViewById<RadioGroup>(R.id.rsChartMode).checkedRadioButtonId == R.id.rsChartReps
+        val mode = root.findViewById<RadioGroup>(R.id.rsChartMode).checkedRadioButtonId
+        val workoutMode = mode == R.id.rsChartReps
+        val holdMode = mode == R.id.rsChartHolds
         val chart = root.findViewById<LinearLayout>(R.id.rsChartRows)
         chart.removeAllViews()
-        val values = summary.days.map { if (workoutMode) it.repetitions else it.distanceCentiKm }
+        val values = summary.days.map { if (holdMode) it.holdSeconds else if (workoutMode) it.repetitions else it.distanceCentiKm }
         val maximum = (values.maxOrNull() ?: 0).coerceAtLeast(1)
         summary.days.forEachIndexed { index, day ->
             val row = layoutInflater.inflate(R.layout.item_rs_dashboard_day, chart, false)
             row.isSaveFromParentEnabled = false
             val name = dayFormat.format(Date(day.date))
-            val value = if (workoutMode) "${values[index]} reps" else "${ActivityRecord.decimal(values[index] / 100.0)} km"
+            val value = if (holdMode) "${values[index]} sec" else if (workoutMode) "${values[index]} reps" else "${ActivityRecord.decimal(values[index] / 100.0)} km"
             row.findViewById<TextView>(R.id.rsDayName).text = name
             row.findViewById<TextView>(R.id.rsDayValue).text = value
             row.findViewById<ProgressBar>(R.id.rsDayBar).apply { max = maximum; progress = values[index] }
             chart.addView(row)
         }
-        text(R.id.rsChartCaption, if (workoutMode) "Daily repetitions • bars scaled to busiest day" else "Daily distance • bars scaled to longest daily distance")
+        text(R.id.rsChartCaption, if (holdMode) "Daily hold seconds • bars scaled to longest daily hold total" else if (workoutMode) "Daily repetitions • bars scaled to busiest day" else "Daily distance • bars scaled to longest daily distance")
         text(R.id.rsLongestRun, summary.longestRun?.let { "${ActivityRecord.decimal(it.run!!.distanceKm)} km • ${it.title}" } ?: "No running records yet")
         text(R.id.rsFastestRun, summary.fastestRun?.let { "${RunningCalculator.paceText(it.run!!.paceSeconds)} min/km • ${it.title}" } ?: "No running records yet")
         val bests = root.findViewById<LinearLayout>(R.id.rsExerciseBests)
@@ -101,7 +104,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             parent.addView(row)
         }
         if (summary.exerciseBests.isEmpty()) addRow(bests, "No exercise records yet", "Save a workout to see your personal records.")
-        else summary.exerciseBests.forEach { addRow(bests, it.name, "Best session: ${it.sessionReps} reps • Best set: ${it.singleSetReps} reps") }
+        else summary.exerciseBests.forEach { addRow(bests, it.name, "Best session: ${it.sessionReps} ${it.unit} • Best set: ${it.singleSetReps} ${it.unit}") }
         val recentFormat = SimpleDateFormat("d MMM, h:mm a", Locale.ENGLISH)
         if (summary.recent.isEmpty()) addRow(recent, "No activities recorded yet", "Log and save your first activity.")
         else summary.recent.forEach { addRow(recent, it.title, "${recentFormat.format(Date(it.timestamp))}\n${it.summary}") }

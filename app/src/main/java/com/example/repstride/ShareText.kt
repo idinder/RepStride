@@ -14,12 +14,10 @@ object ShareText {
             appendLine("Goal completion: ${ActivityRecord.percent(run.completion)} — ${run.status}")
         }
         record.workout?.let { workout ->
-            appendLine("Completed sets: ${workout.sets}")
-            appendLine("Total repetitions: ${workout.actual}/${workout.target}")
+            appendLine(workout.totalsText())
             appendLine("Goal completion: ${ActivityRecord.percent(workout.completion)} — ${workout.status}")
-            appendLine("Remaining reps across exercises: ${workout.remaining}")
             workout.exercises.forEach { exercise ->
-                appendLine("${exercise.input.name}: ${exercise.actual}/${exercise.target} reps (${exercise.input.actualReps.size} sets)")
+                appendLine("${exercise.input.name}: ${exercise.actual}/${exercise.target} ${exercise.input.unit} (${exercise.input.actualReps.size} sets)")
             }
         }
         append("Train. Track. Progress.")
@@ -34,6 +32,7 @@ object ShareText {
         val pace = summary.averagePaceSeconds?.let { "${RunningCalculator.paceText(it)} min/km" } ?: "No runs recorded"
         appendLine("Average pace: $pace")
         appendLine("Calisthenics repetitions: ${summary.repetitions}")
+        appendLine("Calisthenics hold time: ${summary.holdSeconds} sec")
         appendLine("Completed sets: ${summary.sets}")
         append("Train. Track. Progress.")
     }

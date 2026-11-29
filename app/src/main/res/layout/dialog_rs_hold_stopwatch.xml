@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:padding="24dp">
+    <TextView android:id="@+id/rsHoldDisplay" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="00:00" android:textSize="42sp" android:gravity="center" android:fontFamily="monospace" android:textColor="@color/rs_primary" android:textStyle="bold" />
+    <TextView android:id="@+id/rsHoldStatus" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:gravity="center" android:text="Ready" android:textColor="@color/rs_muted" android:textSize="14sp" />
+    <com.google.android.material.button.MaterialButton android:id="@+id/rsHoldToggle" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginTop="16dp" android:text="Start" />
+    <com.google.android.material.button.MaterialButton android:id="@+id/rsHoldReset" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="Reset" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Use time records whole seconds in this set. Maximum: 600 seconds." android:textSize="12sp" android:textColor="@color/rs_muted" />
+</LinearLayout>

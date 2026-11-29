@@ -4,8 +4,8 @@ import java.util.Calendar
 import java.util.Locale
 import java.util.TimeZone
 
-data class DailyActivity(val date: Long, val distanceCentiKm: Int = 0, val repetitions: Int = 0)
-data class ExerciseBest(val name: String, val sessionReps: Int, val singleSetReps: Int)
+data class DailyActivity(val date: Long, val distanceCentiKm: Int = 0, val repetitions: Int = 0, val holdSeconds: Int = 0)
+data class ExerciseBest(val name: String, val sessionReps: Int, val singleSetReps: Int) { val unit get() = if (ExerciseUnits.timed(name)) "sec" else "reps" }
 data class DashboardSummary(
     val days: List<DailyActivity>, val sessions: Int, val runSessions: Int,
     val workoutSessions: Int, val sets: Int, val durationSeconds: Int,
@@ -14,6 +14,7 @@ data class DashboardSummary(
 ) {
     val distanceCentiKm get() = days.sumOf { it.distanceCentiKm }
     val distanceKm get() = distanceCentiKm / 100.0
+    val holdSeconds get() = days.sumOf { it.holdSeconds }
     val repetitions get() = days.sumOf { it.repetitions }
     val averagePaceSeconds: Double? get() = if (distanceCentiKm == 0) null else durationSeconds / distanceKm
 }
@@ -36,7 +37,7 @@ object DashboardCalculator {
         val days = (0..6).map { index ->
             val daily = week.filter { it.timestamp >= boundaries[index] && it.timestamp < boundaries[index + 1] }
             DailyActivity(boundaries[index], daily.sumOf { it.run?.input?.distanceCentiKm ?: 0 },
-                daily.sumOf { it.workout?.actual ?: 0 })
+                daily.sumOf { it.workout?.actual ?: 0 }, daily.sumOf { it.workout?.holdSeconds ?: 0 })
         }
         val runs = ordered.filter { it.isRun }
         val bests = ordered.flatMap { it.workout?.exercises.orEmpty() }
