@@ -42,7 +42,11 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         GoalPanel.render(root, summary, this) { refresh(root) }
         val rangeFormat = SimpleDateFormat("d MMM yyyy", Locale.ENGLISH)
         val dayFormat = SimpleDateFormat("EEE", Locale.ENGLISH)
-        text(R.id.rsWeekRange, "${rangeFormat.format(Date(summary.days.first().date))} – ${rangeFormat.format(Date(summary.days.last().date))}")
+        val weekLabel = "${rangeFormat.format(Date(summary.days.first().date))} – ${rangeFormat.format(Date(summary.days.last().date))}"
+        text(R.id.rsWeekRange, weekLabel)
+        root.findViewById<MaterialButton>(R.id.rsShareWeek).setOnClickListener {
+            ShareManager.send(requireContext(), ShareText.weekly(summary, weekLabel))
+        }
         text(R.id.txtWeeklySessions, "${summary.sessions} ${if (summary.sessions == 1) "session" else "sessions"}")
         text(R.id.rsSessionBreakdown, "${summary.runSessions} runs • ${summary.workoutSessions} workouts")
         text(R.id.txtWeeklyDistance, ActivityRecord.decimal(summary.distanceKm))

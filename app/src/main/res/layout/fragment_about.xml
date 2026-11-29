@@ -1,0 +1,49 @@
+<?xml version="1.0" ?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true">
+    
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="20dp">
+        
+
+        <ImageView android:layout_width="88dp" android:layout_height="88dp" android:layout_gravity="center_horizontal" android:src="@mipmap/repstride_launcher" android:contentDescription="RepStride logo"/>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/rs_name" android:textSize="32sp" android:textColor="@color/rs_text" android:gravity="center" android:textStyle="bold" android:layout_marginTop="12dp"/>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/rs_tagline" android:textSize="14sp" android:textColor="@color/rs_muted" android:gravity="center"/>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/rs_version" android:textSize="13sp" android:textColor="@color/rs_muted" android:gravity="center" android:layout_marginTop="6dp"/>
+        <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" app:cardBackgroundColor="@color/rs_card" app:cardCornerRadius="16dp" app:strokeColor="@color/rs_outline">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Developer information" android:textSize="20sp" android:textColor="@color/rs_text" android:textStyle="bold"/>
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="ICT602 Mobile Technology and Development" android:textSize="14sp" android:textColor="@color/rs_muted" android:layout_marginTop="6dp"/>
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Student name" android:textSize="13sp" android:textColor="@color/rs_muted" android:layout_marginTop="12dp"/>
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/rs_student_name" android:textSize="16sp" android:textColor="@color/rs_text" android:textIsSelectable="true"/>
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Student number" android:textSize="13sp" android:textColor="@color/rs_muted" android:layout_marginTop="12dp"/>
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/rs_student_id" android:textSize="16sp" android:textColor="@color/rs_text" android:textIsSelectable="true"/>
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Group" android:textSize="13sp" android:textColor="@color/rs_muted" android:layout_marginTop="12dp"/>
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/rs_student_group" android:textSize="16sp" android:textColor="@color/rs_text" android:textIsSelectable="true"/>
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Programme code" android:textSize="13sp" android:textColor="@color/rs_muted" android:layout_marginTop="12dp"/>
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/rs_programme_code" android:textSize="16sp" android:textColor="@color/rs_text" android:textIsSelectable="true"/>
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="GitHub repository" android:textSize="13sp" android:textColor="@color/rs_muted" android:layout_marginTop="12dp"/>
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/rs_repo_url" android:textSize="16sp" android:textColor="@color/rs_text" android:autoLink="web" android:textColorLink="@color/rs_primary"/>
+                <com.google.android.material.button.MaterialButton android:id="@+id/rsOpenRepository" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="Open GitHub repository" android:layout_marginTop="8dp"/>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+        <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" app:cardBackgroundColor="@color/rs_card" app:cardCornerRadius="16dp" app:strokeColor="@color/rs_outline">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Appearance" android:textSize="20sp" android:textColor="@color/rs_text" android:textStyle="bold"/>
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Choose how RepStride looks." android:textSize="14sp" android:textColor="@color/rs_muted" android:layout_marginTop="6dp"/>
+                <RadioGroup android:id="@+id/rsThemeChoice" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:saveEnabled="false">
+                    <com.google.android.material.radiobutton.MaterialRadioButton android:id="@+id/rsThemeSystem" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:saveEnabled="false" android:text="System default" android:textColor="@color/rs_text"/>
+                    <com.google.android.material.radiobutton.MaterialRadioButton android:id="@+id/rsThemeLight" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:saveEnabled="false" android:text="Light mode" android:textColor="@color/rs_text"/>
+                    <com.google.android.material.radiobutton.MaterialRadioButton android:id="@+id/rsThemeDark" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:saveEnabled="false" android:text="Dark mode" android:textColor="@color/rs_text"/>
+                </RadioGroup>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+        <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" app:cardBackgroundColor="@color/rs_card" app:cardCornerRadius="16dp" app:strokeColor="@color/rs_outline">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="About this app" android:textSize="20sp" android:textColor="@color/rs_text" android:textStyle="bold"/>
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/rs_disclaimer" android:textSize="14sp" android:textColor="@color/rs_text" android:layout_marginTop="8dp" android:lineSpacingExtra="3dp"/>
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Records and weekly goals are stored locally. History retains the latest 100 activities. Sharing is optional and excludes developer identity and location." android:textSize="14sp" android:textColor="@color/rs_muted" android:layout_marginTop="12dp"/>
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/rs_copyright" android:textSize="13sp" android:textColor="@color/rs_muted" android:layout_marginTop="16dp"/>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+    </LinearLayout>
+</ScrollView>

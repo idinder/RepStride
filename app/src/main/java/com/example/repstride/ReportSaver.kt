@@ -7,7 +7,8 @@ import com.google.android.material.button.MaterialButton
 /** Binds one generated report to one ID, making repeated save taps idempotent. */
 object ReportSaver {
     fun bind(context: Context, record: ActivityRecord, comparison: TextView,
-             feedback: TextView, button: MaterialButton) {
+             feedback: TextView, button: MaterialButton, share: MaterialButton) {
+        share.setOnClickListener { ShareManager.send(context, ShareText.activity(record)) }
         val storage = StorageManager(context)
         feedback.text = "Save this report to your activity history."
         button.text = "Save activity"

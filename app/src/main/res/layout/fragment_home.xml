@@ -31,6 +31,7 @@
         </com.google.android.material.card.MaterialCardView>
       </LinearLayout>
       <include layout="@layout/item_rs_weekly_goals"/>
+      <com.google.android.material.button.MaterialButton android:id="@+id/rsShareWeek" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="Share weekly summary" android:layout_marginTop="8dp" app:icon="@drawable/rs_ic_share" app:iconGravity="textStart"/>
       <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" app:cardBackgroundColor="@color/rs_card" app:cardCornerRadius="16dp" app:strokeColor="@color/rs_outline">
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
           <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Weekly training details" android:textSize="18sp" android:textColor="@color/rs_text" android:layout_marginTop="0dp" android:textStyle="bold"/>

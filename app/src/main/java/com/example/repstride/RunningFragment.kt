@@ -113,7 +113,7 @@ class RunningFragment : Fragment(R.layout.fragment_running) {
         report.findViewById<TextView>(R.id.rsRunSummary).text = "Run type: ${result.input.type}\nDistance: ${format(result.distanceKm)} km\nDuration: ${result.input.minutes}m ${result.input.seconds}s\nTarget distance: ${format(result.targetKm)} km\nRemaining distance: ${format(result.remainingKm)} km"
         ReportSaver.bind(requireContext(), ActivityRecord(run = result),
             report.findViewById(R.id.rsRunComparison), report.findViewById(R.id.rsRunSaveFeedback),
-            report.findViewById(R.id.rsRunSave))
+            report.findViewById(R.id.rsRunSave), report.findViewById(R.id.rsRunShare))
         report.visibility = View.VISIBLE
         val keyboard = requireContext().getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager
         keyboard?.hideSoftInputFromWindow(root.windowToken, 0)

@@ -207,7 +207,7 @@ class WorkoutFragment : Fragment(R.layout.fragment_track) {
         }
         ReportSaver.bind(requireContext(), ActivityRecord(workout = result),
             report.findViewById(R.id.rsWorkoutComparison), report.findViewById(R.id.rsWorkoutSaveFeedback),
-            report.findViewById(R.id.rsWorkoutSave))
+            report.findViewById(R.id.rsWorkoutSave), report.findViewById(R.id.rsWorkoutShare))
         report.visibility = View.VISIBLE
         // Dismiss the keyboard so the report is easy to read.
         val keyboard = requireContext().getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager

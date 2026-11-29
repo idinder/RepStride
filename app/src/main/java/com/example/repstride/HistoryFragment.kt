@@ -68,6 +68,7 @@ class HistoryFragment : Fragment(R.layout.fragment_history) {
                     val earlier = all.dropWhile { it.id != record.id }.drop(1)
                     MaterialAlertDialogBuilder(requireContext()).setTitle(record.title)
                         .setMessage("${date(record)}\n\n${record.details()}\n\nPrevious performance\n${ActivityComparison.describe(record, earlier)}")
+                        .setNeutralButton("Share") { _, _ -> ShareManager.send(requireContext(), ShareText.activity(record)) }
                         .setPositiveButton("Close", null).show()
                 }
             }
