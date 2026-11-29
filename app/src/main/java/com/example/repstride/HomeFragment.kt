@@ -2,8 +2,15 @@ package com.example.repstride
 
 import android.os.Bundle
 import android.view.View
+import android.widget.LinearLayout
+import android.widget.ProgressBar
+import android.widget.RadioGroup
+import android.widget.TextView
 import androidx.fragment.app.Fragment
 import com.google.android.material.button.MaterialButton
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class HomeFragment : Fragment(R.layout.fragment_home) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -11,5 +18,71 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         view.findViewById<MaterialButton>(R.id.btnLogActivity).setOnClickListener {
             (activity as? MainActivity)?.openTrack()
         }
+        view.findViewById<RadioGroup>(R.id.rsChartMode).setOnCheckedChangeListener { _, _ -> refresh(view) }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        view?.let { refresh(it) }
+    }
+
+    private fun refresh(root: View) {
+        fun text(id: Int, value: String) { root.findViewById<TextView>(id).text = value }
+        val content = root.findViewById<View>(R.id.rsDashboardContent)
+        val error = root.findViewById<TextView>(R.id.rsDashboardError)
+        val summary = try { DashboardCalculator.summarize(StorageManager(requireContext()).load()) }
+        catch (e: Exception) {
+            content.visibility = View.GONE
+            error.visibility = View.VISIBLE
+            error.text = "Saved activities could not be read. Your history has not been modified."
+            return
+        }
+        content.visibility = View.VISIBLE
+        error.visibility = View.GONE
+        val rangeFormat = SimpleDateFormat("d MMM yyyy", Locale.ENGLISH)
+        val dayFormat = SimpleDateFormat("EEE", Locale.ENGLISH)
+        text(R.id.rsWeekRange, "${rangeFormat.format(Date(summary.days.first().date))} – ${rangeFormat.format(Date(summary.days.last().date))}")
+        text(R.id.txtWeeklySessions, "${summary.sessions} ${if (summary.sessions == 1) "session" else "sessions"}")
+        text(R.id.rsSessionBreakdown, "${summary.runSessions} runs • ${summary.workoutSessions} workouts")
+        text(R.id.txtWeeklyDistance, ActivityRecord.decimal(summary.distanceKm))
+        text(R.id.txtWeeklyReps, summary.repetitions.toString())
+        text(R.id.rsWeeklySets, "${summary.sets} sets")
+        text(R.id.rsWeeklyPace, summary.averagePaceSeconds?.let { "${RunningCalculator.paceText(it)} min/km" } ?: "—")
+        val minutes = summary.durationSeconds / 60
+        text(R.id.rsWeeklyDuration, "${minutes / 60}h ${minutes % 60}m ${summary.durationSeconds % 60}s")
+        val workoutMode = root.findViewById<RadioGroup>(R.id.rsChartMode).checkedRadioButtonId == R.id.rsChartReps
+        val chart = root.findViewById<LinearLayout>(R.id.rsChartRows)
+        chart.removeAllViews()
+        val values = summary.days.map { if (workoutMode) it.repetitions else it.distanceCentiKm }
+        val maximum = (values.maxOrNull() ?: 0).coerceAtLeast(1)
+        summary.days.forEachIndexed { index, day ->
+            val row = layoutInflater.inflate(R.layout.item_rs_dashboard_day, chart, false)
+            row.isSaveFromParentEnabled = false
+            val name = dayFormat.format(Date(day.date))
+            val value = if (workoutMode) "${values[index]} reps" else "${ActivityRecord.decimal(values[index] / 100.0)} km"
+            row.findViewById<TextView>(R.id.rsDayName).text = name
+            row.findViewById<TextView>(R.id.rsDayValue).text = value
+            row.findViewById<ProgressBar>(R.id.rsDayBar).apply { max = maximum; progress = values[index] }
+            chart.addView(row)
+        }
+        text(R.id.rsChartCaption, if (workoutMode) "Daily repetitions • bars scaled to busiest day" else "Daily distance • bars scaled to longest daily distance")
+        text(R.id.rsLongestRun, summary.longestRun?.let { "${ActivityRecord.decimal(it.run!!.distanceKm)} km • ${it.title}" } ?: "No running records yet")
+        text(R.id.rsFastestRun, summary.fastestRun?.let { "${RunningCalculator.paceText(it.run!!.paceSeconds)} min/km • ${it.title}" } ?: "No running records yet")
+        val bests = root.findViewById<LinearLayout>(R.id.rsExerciseBests)
+        bests.removeAllViews()
+        val recent = root.findViewById<LinearLayout>(R.id.rsRecentList)
+        recent.removeAllViews()
+        fun addRow(parent: LinearLayout, title: String, detail: String) {
+            val row = layoutInflater.inflate(R.layout.item_rs_dashboard_detail, parent, false)
+            row.isSaveFromParentEnabled = false
+            row.findViewById<TextView>(R.id.rsDetailTitle).text = title
+            row.findViewById<TextView>(R.id.rsDetailSummary).text = detail
+            parent.addView(row)
+        }
+        if (summary.exerciseBests.isEmpty()) addRow(bests, "No exercise records yet", "Save a workout to see your personal records.")
+        else summary.exerciseBests.forEach { addRow(bests, it.name, "Best session: ${it.sessionReps} reps • Best set: ${it.singleSetReps} reps") }
+        val recentFormat = SimpleDateFormat("d MMM, h:mm a", Locale.ENGLISH)
+        if (summary.recent.isEmpty()) addRow(recent, "No activities recorded yet", "Log and save your first activity.")
+        else summary.recent.forEach { addRow(recent, it.title, "${recentFormat.format(Date(it.timestamp))}\n${it.summary}") }
     }
 }

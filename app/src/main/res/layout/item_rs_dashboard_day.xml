@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingTop="8dp" android:paddingBottom="4dp">
+  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+    <TextView android:id="@+id/rsDayName" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:textColor="@color/rs_text" android:textSize="14sp"/>
+    <TextView android:id="@+id/rsDayValue" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/rs_text" android:textSize="14sp" android:textStyle="bold"/>
+  </LinearLayout>
+  <ProgressBar android:id="@+id/rsDayBar" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="12dp" android:layout_marginTop="4dp" android:progressTint="@color/rs_primary" android:progressBackgroundTint="@color/rs_outline" android:importantForAccessibility="no"/>
+</LinearLayout>

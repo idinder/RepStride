@@ -1,70 +1,73 @@
-<?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_width="match_parent" android:layout_height="match_parent"
-    android:fillViewport="true">
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:orientation="vertical" android:padding="20dp">
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:text="@string/rs_name" android:textSize="32sp" android:textStyle="bold"
-            android:textColor="@color/rs_text" />
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:text="@string/rs_tagline" android:textColor="@color/rs_muted" android:textSize="14sp" />
-        <com.google.android.material.card.MaterialCardView android:layout_width="match_parent"
-            android:layout_height="wrap_content" android:layout_marginTop="24dp"
-            app:cardBackgroundColor="@color/rs_hero" app:cardCornerRadius="20dp" app:strokeWidth="0dp">
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:orientation="vertical" android:padding="20dp">
-                <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:text="@string/rs_week" android:textColor="@color/rs_hero_text" android:textSize="13sp" />
-                <TextView android:id="@+id/txtWeeklySessions" android:layout_width="match_parent"
-                    android:layout_height="wrap_content" android:layout_marginTop="8dp"
-                    android:text="@string/rs_zero_sessions" android:textSize="32sp" android:textStyle="bold"
-                    android:textColor="@color/rs_hero_text" />
-                <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:text="@string/rs_journey" android:textColor="@color/rs_hero_text" android:textSize="14sp" />
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="12dp" android:orientation="horizontal" android:baselineAligned="false">
-            <com.google.android.material.card.MaterialCardView android:layout_width="0dp"
-                android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginEnd="6dp"
-                app:cardBackgroundColor="@color/rs_card" app:cardCornerRadius="16dp" app:strokeColor="@color/rs_outline">
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:orientation="vertical" android:padding="14dp">
-                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                        android:text="@string/rs_running" android:textColor="@color/rs_muted" android:textSize="13sp" />
-                    <TextView android:id="@+id/txtWeeklyDistance" android:layout_width="match_parent"
-                        android:layout_height="wrap_content" android:layout_marginTop="8dp"
-                        android:text="@string/rs_zero_distance" android:textColor="@color/rs_text" android:textSize="28sp" android:textStyle="bold" />
-                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                        android:text="@string/rs_km" android:textColor="@color/rs_primary" android:textSize="13sp" />
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-            <com.google.android.material.card.MaterialCardView android:layout_width="0dp"
-                android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="6dp"
-                app:cardBackgroundColor="@color/rs_card" app:cardCornerRadius="16dp" app:strokeColor="@color/rs_outline">
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:orientation="vertical" android:padding="14dp">
-                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                        android:text="@string/rs_calisthenics" android:textColor="@color/rs_muted" android:textSize="13sp" />
-                    <TextView android:id="@+id/txtWeeklyReps" android:layout_width="match_parent"
-                        android:layout_height="wrap_content" android:layout_marginTop="8dp"
-                        android:text="@string/rs_zero_reps" android:textColor="@color/rs_text" android:textSize="28sp" android:textStyle="bold" />
-                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                        android:text="@string/rs_reps" android:textColor="@color/rs_primary" android:textSize="13sp" />
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
+<?xml version='1.0' encoding='UTF-8'?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true">
+  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="20dp">
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/rs_name" android:textSize="32sp" android:textStyle="bold" android:textColor="@color/rs_text"/>
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/rs_tagline" android:textColor="@color/rs_muted" android:textSize="14sp"/>
+    <com.google.android.material.button.MaterialButton android:id="@+id/btnLogActivity" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" android:layout_marginTop="18dp" android:text="@string/rs_log" android:textSize="16sp" app:cornerRadius="12dp" app:icon="@drawable/rs_ic_track" app:iconGravity="textStart"/>
+    <TextView android:id="@+id/rsDashboardError" android:layout_width="match_parent" android:layout_height="wrap_content" android:visibility="gone" android:textColor="?attr/colorError" android:layout_marginTop="16dp"/>
+    <LinearLayout android:id="@+id/rsDashboardContent" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+      <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp" app:cardBackgroundColor="@color/rs_hero" app:cardCornerRadius="20dp" app:strokeWidth="0dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="20dp">
+          <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/rs_week" android:textColor="@color/rs_hero_text" android:textSize="13sp"/>
+          <TextView android:id="@+id/rsWeekRange" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/rs_hero_text" android:textSize="12sp"/>
+          <TextView android:id="@+id/txtWeeklySessions" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/rs_zero_sessions" android:textSize="32sp" android:textStyle="bold" android:textColor="@color/rs_hero_text"/>
+          <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/rsSessionBreakdown" android:text="@string/rs_journey" android:textColor="@color/rs_hero_text" android:textSize="14sp"/>
         </LinearLayout>
-        <com.google.android.material.button.MaterialButton android:id="@+id/btnLogActivity"
-            android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp"
-            android:layout_marginTop="18dp" android:text="@string/rs_log" android:textSize="16sp"
-            app:cornerRadius="12dp" app:icon="@drawable/rs_ic_track" app:iconGravity="textStart" />
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="24dp" android:text="@string/rs_recent" android:textSize="20sp"
-            android:textStyle="bold" android:textColor="@color/rs_text" />
-        <TextView android:id="@+id/txtRecentActivities" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="8dp" android:text="@string/rs_no_activities"
-            android:textColor="@color/rs_muted" android:textSize="15sp" />
+      </com.google.android.material.card.MaterialCardView>
+      <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:orientation="horizontal" android:baselineAligned="false">
+        <com.google.android.material.card.MaterialCardView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginEnd="6dp" app:cardBackgroundColor="@color/rs_card" app:cardCornerRadius="16dp" app:strokeColor="@color/rs_outline">
+          <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="14dp">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/rs_running" android:textColor="@color/rs_muted" android:textSize="13sp"/>
+            <TextView android:id="@+id/txtWeeklyDistance" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/rs_zero_distance" android:textColor="@color/rs_text" android:textSize="28sp" android:textStyle="bold"/>
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/rs_km" android:textColor="@color/rs_primary" android:textSize="13sp"/>
+          </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+        <com.google.android.material.card.MaterialCardView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="6dp" app:cardBackgroundColor="@color/rs_card" app:cardCornerRadius="16dp" app:strokeColor="@color/rs_outline">
+          <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="14dp">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/rs_calisthenics" android:textColor="@color/rs_muted" android:textSize="13sp"/>
+            <TextView android:id="@+id/txtWeeklyReps" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/rs_zero_reps" android:textColor="@color/rs_text" android:textSize="28sp" android:textStyle="bold"/>
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/rs_reps" android:textColor="@color/rs_primary" android:textSize="13sp"/>
+          </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+      </LinearLayout>
+      <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" app:cardBackgroundColor="@color/rs_card" app:cardCornerRadius="16dp" app:strokeColor="@color/rs_outline">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
+          <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Weekly training details" android:textSize="18sp" android:textColor="@color/rs_text" android:layout_marginTop="0dp" android:textStyle="bold"/>
+          <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Completed sets" android:textSize="14sp" android:textColor="@color/rs_muted" android:layout_marginTop="12dp"/>
+          <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/rsWeeklySets" android:textSize="20sp" android:textColor="@color/rs_text" android:layout_marginTop="0dp" android:textStyle="bold"/>
+          <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Distance-weighted average pace" android:textSize="14sp" android:textColor="@color/rs_muted" android:layout_marginTop="12dp"/>
+          <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/rsWeeklyPace" android:textSize="20sp" android:textColor="@color/rs_text" android:layout_marginTop="0dp" android:textStyle="bold"/>
+          <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Total running time" android:textSize="14sp" android:textColor="@color/rs_muted" android:layout_marginTop="12dp"/>
+          <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/rsWeeklyDuration" android:textSize="20sp" android:textColor="@color/rs_text" android:layout_marginTop="0dp" android:textStyle="bold"/>
+        </LinearLayout>
+      </com.google.android.material.card.MaterialCardView>
+      <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" app:cardBackgroundColor="@color/rs_card" app:cardCornerRadius="16dp" app:strokeColor="@color/rs_outline">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
+          <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Weekly activity" android:textSize="18sp" android:textColor="@color/rs_text" android:layout_marginTop="0dp" android:textStyle="bold"/>
+          <RadioGroup android:id="@+id/rsChartMode" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:checkedButton="@id/rsChartDistance">
+            <RadioButton android:id="@+id/rsChartDistance" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="Running distance" android:textColor="@color/rs_text"/>
+            <RadioButton android:id="@+id/rsChartReps" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="Workout repetitions" android:textColor="@color/rs_text"/>
+          </RadioGroup>
+          <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/rsChartCaption" android:textSize="12sp" android:textColor="@color/rs_muted" android:layout_marginTop="0dp"/>
+          <LinearLayout android:id="@+id/rsChartRows" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
+        </LinearLayout>
+      </com.google.android.material.card.MaterialCardView>
+      <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" app:cardBackgroundColor="@color/rs_card" app:cardCornerRadius="16dp" app:strokeColor="@color/rs_outline">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
+          <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Personal records" android:textSize="18sp" android:textColor="@color/rs_text" android:layout_marginTop="0dp" android:textStyle="bold"/>
+          <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Based on the most recent 100 retained activities." android:textSize="12sp" android:textColor="@color/rs_muted" android:layout_marginTop="4dp"/>
+          <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Longest recorded run" android:textSize="14sp" android:textColor="@color/rs_muted" android:layout_marginTop="12dp"/>
+          <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/rsLongestRun" android:textSize="20sp" android:textColor="@color/rs_text" android:layout_marginTop="0dp" android:textStyle="bold"/>
+          <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Fastest recorded average pace" android:textSize="14sp" android:textColor="@color/rs_muted" android:layout_marginTop="12dp"/>
+          <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/rsFastestRun" android:textSize="20sp" android:textColor="@color/rs_text" android:layout_marginTop="0dp" android:textStyle="bold"/>
+          <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Different run types and distances are not directly comparable as measures of fitness." android:textSize="12sp" android:textColor="@color/rs_muted" android:layout_marginTop="4dp"/>
+          <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Calisthenics bests" android:textSize="16sp" android:textColor="@color/rs_text" android:layout_marginTop="16dp" android:textStyle="bold"/>
+          <LinearLayout android:id="@+id/rsExerciseBests" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
+        </LinearLayout>
+      </com.google.android.material.card.MaterialCardView>
+      <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Recent activities" android:textSize="20sp" android:textColor="@color/rs_text" android:layout_marginTop="24dp" android:textStyle="bold"/>
+      <LinearLayout android:id="@+id/rsRecentList" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
+      <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Open History for full reports and deletion." android:textSize="12sp" android:textColor="@color/rs_muted" android:layout_marginTop="8dp"/>
     </LinearLayout>
+  </LinearLayout>
 </ScrollView>
