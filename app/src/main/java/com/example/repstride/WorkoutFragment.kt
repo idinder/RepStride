@@ -203,6 +203,9 @@ class WorkoutFragment : Fragment(R.layout.fragment_track) {
             "${exercise.input.name}\n${exercise.actual} / ${exercise.target} reps • ${percent(exercise.completion)}\n" +
                 "Sets: ${exercise.input.actualReps.joinToString(", ")}\n${exercise.status} • Remaining: ${exercise.remaining}"
         }
+        ReportSaver.bind(requireContext(), ActivityRecord(workout = result),
+            report.findViewById(R.id.rsWorkoutComparison), report.findViewById(R.id.rsWorkoutSaveFeedback),
+            report.findViewById(R.id.rsWorkoutSave))
         report.visibility = View.VISIBLE
         // Dismiss the keyboard so the report is easy to read.
         val keyboard = requireContext().getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager

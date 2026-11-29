@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="20dp">
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Activity history"
+            android:textColor="@color/rs_text" android:textSize="30sp" android:textStyle="bold"/>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Review your training journey."
+            android:textColor="@color/rs_muted" android:textSize="14sp" android:layout_marginTop="6dp"/>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Filter activities"
+            android:textColor="@color/rs_text" android:textSize="14sp" android:labelFor="@+id/rsHistoryFilter" android:layout_marginTop="20dp"/>
+        <Spinner android:id="@+id/rsHistoryFilter" android:layout_width="match_parent" android:layout_height="48dp" android:spinnerMode="dropdown"/>
+        <TextView android:id="@+id/rsHistoryCount" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textSize="14sp" android:textColor="@color/rs_muted" android:layout_marginTop="8dp" android:accessibilityLiveRegion="polite"/>
+        <TextView android:id="@+id/rsHistoryMessage" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textSize="15sp" android:textColor="@color/rs_text" android:layout_marginTop="16dp" android:accessibilityLiveRegion="polite" android:visibility="gone"/>
+        <LinearLayout android:id="@+id/rsHistoryList" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="The latest 100 saved activities are stored on this device. Clearing app data or uninstalling may remove them."
+            android:textColor="@color/rs_muted" android:textSize="12sp" android:layout_marginTop="20dp"/>
+    </LinearLayout>
+</ScrollView>

@@ -70,7 +70,10 @@
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="12sp" android:textColor="@color/rs_muted" android:text="AVERAGE SPEED" android:layout_marginTop="12dp"/>
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="24sp" android:textColor="@color/rs_primary" android:id="@+id/rsRunSpeed" android:textStyle="bold"/>
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="16sp" android:textColor="@color/rs_text" android:id="@+id/rsRunSummary" android:layout_marginTop="12dp" android:lineSpacingExtra="5dp"/>
-                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="13sp" android:textColor="@color/rs_muted" android:text="Preview only — saving and history will be added in a later phase." android:layout_marginTop="16dp"/>
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Previous performance" android:textSize="18sp" android:textStyle="bold" android:textColor="@color/rs_text" android:layout_marginTop="16dp"/>
+ <TextView android:id="@+id/rsRunComparison" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="14sp" android:textColor="@color/rs_text" android:layout_marginTop="6dp"/>
+ <com.google.android.material.button.MaterialButton android:id="@+id/rsRunSave" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="Save activity" android:layout_marginTop="12dp"/>
+ <TextView android:id="@+id/rsRunSaveFeedback" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/rs_muted" android:textSize="13sp" android:accessibilityLiveRegion="polite"/>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
     </LinearLayout>
