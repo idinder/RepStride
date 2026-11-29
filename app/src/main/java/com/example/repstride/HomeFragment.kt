@@ -39,6 +39,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         }
         content.visibility = View.VISIBLE
         error.visibility = View.GONE
+        GoalPanel.render(root, summary, this) { refresh(root) }
         val rangeFormat = SimpleDateFormat("d MMM yyyy", Locale.ENGLISH)
         val dayFormat = SimpleDateFormat("EEE", Locale.ENGLISH)
         text(R.id.rsWeekRange, "${rangeFormat.format(Date(summary.days.first().date))} – ${rangeFormat.format(Date(summary.days.last().date))}")

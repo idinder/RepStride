@@ -26,9 +26,11 @@ class WorkoutFragment : Fragment(R.layout.fragment_track) {
     private lateinit var report: View
     private lateinit var message: TextView
     private lateinit var addExerciseButton: MaterialButton
+    private var restTimer: RestTimerController? = null
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        restTimer = RestTimerController(view, savedInstanceState?.getBundle("rs_rest_timer"))
         container = view.findViewById(R.id.rsExercises)
         report = view.findViewById(R.id.rsWorkoutReport)
         message = view.findViewById(R.id.rsWorkoutMessage)
@@ -216,6 +218,7 @@ class WorkoutFragment : Fragment(R.layout.fragment_track) {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
+        restTimer?.let { outState.putBundle("rs_rest_timer", it.save()) }
         outState.putInt("rs_count", exercises.size)
         exercises.forEachIndexed { i, entry ->
             outState.putBundle("rs_exercise_$i", Bundle().apply {
@@ -227,7 +230,19 @@ class WorkoutFragment : Fragment(R.layout.fragment_track) {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        restTimer?.resume()
+    }
+
+    override fun onPause() {
+        restTimer?.suspendUpdates()
+        super.onPause()
+    }
+
     override fun onDestroyView() {
+        restTimer?.suspendUpdates()
+        restTimer = null
         exercises.clear()
         super.onDestroyView()
     }
