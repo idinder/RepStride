@@ -8,5 +8,6 @@
     <color name="rs_hero">#B9F568</color>
     <color name="rs_hero_text">#14220B</color>
     <color name="rs_outline">#465044</color>
+    <color name="rs_control_outline">#84917E</color>
     <bool name="rs_light_bars">false</bool>
 </resources>

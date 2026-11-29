@@ -19,5 +19,7 @@
         android:layout_height="wrap_content"
         android:background="@color/rs_card"
         app:labelVisibilityMode="labeled"
+        app:itemIconTint="@color/rs_nav_icon_tint"
+        app:itemTextColor="@color/rs_nav_tint"
         app:menu="@menu/repstride_navigation" />
 </LinearLayout>

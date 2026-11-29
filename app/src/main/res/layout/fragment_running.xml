@@ -5,7 +5,7 @@
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="20dp" android:focusableInTouchMode="true">
         
 
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="30sp" android:textColor="@color/rs_text" android:text="Log run" android:textStyle="bold"/>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="30sp" android:textColor="@color/rs_text" android:accessibilityHeading="true" android:text="Log run" android:textStyle="bold"/>
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="13sp" android:textColor="@color/rs_primary" android:text="RUNNING" android:textStyle="bold" android:layout_marginTop="6dp"/>
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="14sp" android:textColor="@color/rs_muted" android:text="Enter your completed distance and time to analyse your performance." android:layout_marginTop="8dp"/>
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="14sp" android:textColor="@color/rs_text" android:text="Run type" android:layout_marginTop="18dp"/>
@@ -60,7 +60,7 @@
             
 
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
-                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="22sp" android:textColor="@color/rs_text" android:text="Running report" android:textStyle="bold"/>
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="22sp" android:textColor="@color/rs_text" android:accessibilityHeading="true" android:text="Running report" android:textStyle="bold"/>
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="12sp" android:textColor="@color/rs_muted" android:text="GOAL COMPLETION" android:layout_marginTop="12dp"/>
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="36sp" android:textColor="@color/rs_primary" android:id="@+id/rsRunCompletion" android:textStyle="bold"/>
                 <com.google.android.material.progressindicator.LinearProgressIndicator android:id="@+id/rsRunProgress" android:layout_width="match_parent" android:layout_height="wrap_content" android:max="100" android:layout_marginTop="8dp" app:trackThickness="8dp" app:trackCornerRadius="4dp"/>
@@ -70,7 +70,7 @@
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="12sp" android:textColor="@color/rs_muted" android:text="AVERAGE SPEED" android:layout_marginTop="12dp"/>
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="24sp" android:textColor="@color/rs_primary" android:id="@+id/rsRunSpeed" android:textStyle="bold"/>
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="16sp" android:textColor="@color/rs_text" android:id="@+id/rsRunSummary" android:layout_marginTop="12dp" android:lineSpacingExtra="5dp"/>
-                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Previous performance" android:textSize="18sp" android:textStyle="bold" android:textColor="@color/rs_text" android:layout_marginTop="16dp"/>
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:accessibilityHeading="true" android:text="Previous performance" android:textSize="18sp" android:textStyle="bold" android:textColor="@color/rs_text" android:layout_marginTop="16dp"/>
  <TextView android:id="@+id/rsRunComparison" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="14sp" android:textColor="@color/rs_text" android:layout_marginTop="6dp"/>
  <com.google.android.material.button.MaterialButton android:id="@+id/rsRunSave" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="Save activity" android:layout_marginTop="12dp"/>
  <com.google.android.material.button.MaterialButton android:id="@+id/rsRunShare" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="Share report" android:layout_marginTop="8dp" app:icon="@drawable/rs_ic_share" app:iconGravity="textStart"/>

@@ -113,8 +113,14 @@ class WorkoutFragment : Fragment(R.layout.fragment_track) {
         addExerciseButton.isEnabled = exercises.size < 10
         exercises.forEachIndexed { index, entry ->
             entry.card.findViewById<TextView>(R.id.rsExerciseTitle).text = "Exercise ${index + 1}"
-            entry.card.findViewById<MaterialButton>(R.id.rsRemoveExercise).isEnabled = exercises.size > 1
-            entry.card.findViewById<MaterialButton>(R.id.rsAddSet).isEnabled = entry.sets.size < 10
+            entry.card.findViewById<MaterialButton>(R.id.rsRemoveExercise).apply {
+                isEnabled = exercises.size > 1
+                contentDescription = "Remove exercise ${index + 1}"
+            }
+            entry.card.findViewById<MaterialButton>(R.id.rsAddSet).apply {
+                isEnabled = entry.sets.size < 10
+                contentDescription = "Add set to exercise ${index + 1}"
+            }
             entry.sets.forEachIndexed { setIndex, row ->
                 row.findViewById<TextInputLayout>(R.id.rsActualRepsLayout).hint = "Set ${setIndex + 1} repetitions"
                 row.findViewById<MaterialButton>(R.id.rsRemoveSet).apply {

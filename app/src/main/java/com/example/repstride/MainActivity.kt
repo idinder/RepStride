@@ -18,14 +18,16 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
 
         val root = findViewById<android.view.View>(R.id.main)
+        bottomNavigation = findViewById(R.id.bottomNavigation)
         ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
             val safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            view.setPadding(safe.left, safe.top, safe.right, safe.bottom)
+            val keyboard = insets.getInsets(WindowInsetsCompat.Type.ime())
+            // Use the larger inset, not their sum, so fields remain reachable.
+            view.setPadding(safe.left, safe.top, safe.right, maxOf(safe.bottom, keyboard.bottom))
             WindowInsetsCompat.CONSUMED
         }
         ViewCompat.requestApplyInsets(root)
 
-        bottomNavigation = findViewById(R.id.bottomNavigation)
         bottomNavigation.setOnItemSelectedListener { item ->
             showScreen(item.itemId)
         }

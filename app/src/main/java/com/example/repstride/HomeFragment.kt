@@ -15,6 +15,22 @@ import java.util.Locale
 class HomeFragment : Fragment(R.layout.fragment_home) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        // Stack cards on compact screens or when larger text is requested.
+        val config = resources.configuration
+        val metrics = view.findViewById<LinearLayout>(R.id.rsMetricRow)
+        if (config.screenWidthDp < 360 || config.fontScale >= 1.3f) {
+            metrics.orientation = LinearLayout.VERTICAL
+            for (i in 0 until metrics.childCount) {
+                val card = metrics.getChildAt(i)
+                val params = card.layoutParams as LinearLayout.LayoutParams
+                params.width = LinearLayout.LayoutParams.MATCH_PARENT
+                params.weight = 0f
+                params.marginStart = 0
+                params.marginEnd = 0
+                params.topMargin = if (i == 0) 0 else (12 * resources.displayMetrics.density).toInt()
+                card.layoutParams = params
+            }
+        }
         view.findViewById<MaterialButton>(R.id.btnLogActivity).setOnClickListener {
             (activity as? MainActivity)?.openTrack()
         }
