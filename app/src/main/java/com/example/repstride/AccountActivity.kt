@@ -60,7 +60,7 @@ class AccountActivity : AppCompatActivity() {
         button(R.id.rsAccountContinue).setOnClickListener { finish() }
         button(R.id.rsAccountSignOut).setOnClickListener {
             MaterialAlertDialogBuilder(this).setTitle("Sign out?")
-                .setMessage("Your account history remains stored on this device. Signing out switches to the separate guest history. Cloud backup is not yet enabled.")
+                .setMessage("Your account history remains stored on this device. Signing out switches to the separate guest history. Unsynchronised changes stay on this device. Use About > Sync now before signing out if you want them backed up.")
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Sign out") { _, _ ->
                     register = false; email.text.clear(); password.text.clear(); confirm.text.clear()

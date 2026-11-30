@@ -7,6 +7,9 @@ import android.os.Bundle
 import android.view.View
 import android.widget.RadioGroup
 import android.widget.Toast
+import android.widget.TextView
+import kotlinx.coroutines.TimeoutCancellationException
+import com.google.firebase.firestore.FirebaseFirestoreException
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.fragment.app.Fragment
@@ -17,10 +20,13 @@ import kotlinx.coroutines.launch
 import com.google.android.material.button.MaterialButton
 
 class AboutFragment : Fragment(R.layout.fragment_about) {
+    private var syncing = false
     override fun onResume() {
         super.onResume()
-        view?.findViewById<MaterialButton>(R.id.rsCopyGuestHistory)?.visibility =
-            if (ActiveProfile.key() == LocalActivityRepository.GUEST) View.GONE else View.VISIBLE
+        val signedIn = ActiveProfile.key() != LocalActivityRepository.GUEST
+        view?.findViewById<MaterialButton>(R.id.rsCopyGuestHistory)?.visibility = if (signedIn) View.VISIBLE else View.GONE
+        view?.findViewById<MaterialButton>(R.id.rsSyncNow)?.visibility = if (signedIn) View.VISIBLE else View.GONE
+        if (!syncing && !signedIn) view?.findViewById<TextView>(R.id.rsSyncStatus)?.text = "Guest: local storage only."
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -38,12 +44,45 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
             startActivity(Intent(requireContext(), AccountActivity::class.java))
         }
         val copy = view.findViewById<MaterialButton>(R.id.rsCopyGuestHistory)
+        val sync = view.findViewById<MaterialButton>(R.id.rsSyncNow)
+        val status = view.findViewById<TextView>(R.id.rsSyncStatus)
+        status.text = if (ActiveProfile.key() == LocalActivityRepository.GUEST) "Guest: local storage only."
+            else "Manual sync available. New changes stay on this device until you sync."
+        sync.setOnClickListener {
+            val owner = ActiveProfile.key()
+            if (owner == LocalActivityRepository.GUEST || syncing) return@setOnClickListener
+            syncing = true
+            sync.isEnabled = false
+            copy.isEnabled = false
+            status.text = "Synchronising with Firestore…"
+            viewLifecycleOwner.lifecycleScope.launch {
+                try {
+                    val result = CloudActivitySync(requireContext()).sync(owner)
+                    if (ActiveProfile.key() == owner) {
+                        status.text = "Sync pass complete: ${result.uploaded} cloud writes, ${result.downloadedChanges} local changes. Sync again after new activity changes."
+                    }
+                } catch (_: TimeoutCancellationException) {
+                    if (ActiveProfile.key() == owner) status.text = "Cloud request timed out. Local changes retained. Retry online."
+                } catch (e: CancellationException) { throw e }
+                  catch (e: Exception) {
+                    if (ActiveProfile.key() == owner) status.text = when {
+                        e is FirebaseFirestoreException && e.code == FirebaseFirestoreException.Code.PERMISSION_DENIED -> "Sync denied. Check your login and Firestore rules. Local changes retained."
+                        e is FirebaseFirestoreException && e.code == FirebaseFirestoreException.Code.UNAVAILABLE -> "Firestore unavailable. Local changes retained. Try again online."
+                        else -> "Sync incomplete (${e.javaClass.simpleName}). Local changes retained; retry or check configuration."
+                    }
+                } finally {
+                    syncing = false
+                    sync.isEnabled = true
+                    copy.isEnabled = true
+                }
+            }
+        }
         copy.setOnClickListener {
             val owner = ActiveProfile.key()
             if (owner == LocalActivityRepository.GUEST) return@setOnClickListener
             val storage = StorageManager(requireContext(), owner)
             MaterialAlertDialogBuilder(requireContext()).setTitle("Copy guest history?")
-                .setMessage("Only proceed if this guest history belongs to you. This one-time copy adds existing guest records to your signed-in account on this device. Guest records remain separate. Weekly goals are not copied. Nothing is uploaded yet.")
+                .setMessage("Only proceed if this guest history belongs to you. This one-time copy adds existing guest records to your signed-in account on this device. Guest records remain separate. Weekly goals are not copied. Use Sync now afterwards to upload account activities.")
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Copy") { _, _ ->
                     copy.isEnabled = false
@@ -53,7 +92,7 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
                             when {
                                 result.alreadyImported -> "Guest history was already copied to this account."
                                 result.inserted == 0 -> "No new guest activities to copy."
-                                else -> "Copied ${result.inserted} activities locally."
+                                else -> "Copied ${result.inserted} activities locally. Use Sync now to upload."
                             }
                         } catch (e: CancellationException) { throw e }
                           catch (e: Exception) { "Could not copy history. Existing records remain unchanged." }

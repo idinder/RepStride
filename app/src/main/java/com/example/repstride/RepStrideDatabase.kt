@@ -7,7 +7,7 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-@Database(entities = [LocalActivityEntity::class, LocalMigrationMarker::class], version = 2, exportSchema = true)
+@Database(entities = [LocalActivityEntity::class, LocalMigrationMarker::class, LocalDeletion::class], version = 3, exportSchema = true)
 abstract class RepStrideDatabase : RoomDatabase() {
     abstract fun activities(): LocalActivityDao
 
@@ -18,13 +18,19 @@ abstract class RepStrideDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS `local_deletions` (`ownerKey` TEXT NOT NULL, `recordId` TEXT NOT NULL, PRIMARY KEY(`ownerKey`, `recordId`))")
+            }
+        }
+
         @Volatile private var instance: RepStrideDatabase? = null
 
         fun get(context: Context): RepStrideDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext,
                 RepStrideDatabase::class.java, "repstride_local.db")
                 // No destructive migration and no main-thread queries.
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build().also { instance = it }
         }
     }

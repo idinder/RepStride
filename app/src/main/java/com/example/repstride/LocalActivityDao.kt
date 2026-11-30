@@ -8,6 +8,18 @@ import androidx.room.Query
 @Dao
 interface LocalActivityDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun markDeleted(row: LocalDeletion): Long
+
+    @Query("SELECT * FROM local_deletions WHERE ownerKey = :owner")
+    suspend fun deletions(owner: String): List<LocalDeletion>
+
+    @Query("SELECT COUNT(*) FROM local_deletions WHERE ownerKey = :owner AND recordId = :id")
+    suspend fun deletionCount(owner: String, id: String): Int
+
+    @Query("SELECT * FROM local_activities WHERE ownerKey = :owner AND recordId = :id")
+    suspend fun find(owner: String, id: String): LocalActivityEntity?
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun markMigration(marker: LocalMigrationMarker): Long
 
     @Query("SELECT COUNT(*) FROM local_migrations WHERE migrationKey = :key")

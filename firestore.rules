@@ -1,0 +1,33 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function owns(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+    function validId(id) {
+      return id.size() <= 128 && id.matches('^[A-Za-z0-9_-]+$') && !id.matches('^__.*__$');
+    }
+    function tombstone(d) {
+      return d.keys().hasAll(['schemaVersion', 'deleted'])
+        && d.keys().hasOnly(['schemaVersion', 'deleted'])
+        && d.schemaVersion == 1 && d.deleted == true;
+    }
+    function live(d) {
+      return d.keys().hasAll(['schemaVersion', 'deleted', 'savedAt', 'payloadJson'])
+        && d.keys().hasOnly(['schemaVersion', 'deleted', 'savedAt', 'payloadJson'])
+        && d.schemaVersion == 1 && d.deleted == false
+        && d.savedAt is int && d.savedAt > 0
+        && d.payloadJson is string && d.payloadJson.size() <= 20000;
+    }
+    match /users/{uid}/activities/{id} {
+      allow read: if owns(uid);
+      allow create: if owns(uid) && validId(id)
+        && (live(request.resource.data) || tombstone(request.resource.data));
+      // Existing live data is immutable; deletion permanently replaces it with a marker.
+      allow update: if owns(uid) && validId(id)
+        && (request.resource.data == resource.data || tombstone(request.resource.data));
+      allow delete: if false;
+    }
+    // All other paths are denied until explicitly implemented.
+  }
+}

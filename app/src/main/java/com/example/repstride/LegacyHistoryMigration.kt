@@ -51,6 +51,7 @@ class LegacyHistoryMigration(private val db: RepStrideDatabase, private val read
             val account = dao.load(owner).associateBy { it.recordId }
             var inserted = 0
             for (row in guest) {
+                if (dao.deletionCount(owner, row.recordId) > 0) continue
                 val previous = account[row.recordId]
                 if (previous == null) {
                     check(dao.insert(row.copy(ownerKey = owner)) != -1L)

@@ -9,6 +9,7 @@ class StorageManager(context: Context, val owner: String = ActiveProfile.key()) 
     private val app = context.applicationContext
     private val db = RepStrideDatabase.get(app)
     private val repository = LocalActivityRepository(db.activities(), owner)
+    private val cloudLocal = CloudLocalStore(db, owner)
     private val migration = LegacyHistoryMigration(db) {
         app.getSharedPreferences("repstride_history", Context.MODE_PRIVATE).getString("records_v1", null)
     }
@@ -24,15 +25,14 @@ class StorageManager(context: Context, val owner: String = ActiveProfile.key()) 
         migration.migrate()
         ActiveProfile.requireCurrent(owner)
         // Preserve original save-time semantics; duplicates retain the first saved timestamp.
-        repository.save(record.copy(timestamp = System.currentTimeMillis()))
-        true
+        cloudLocal.save(record.copy(timestamp = System.currentTimeMillis()))
     }
 
     suspend fun delete(id: String): Boolean = withContext(Dispatchers.IO) {
         ActiveProfile.requireCurrent(owner)
         migration.migrate()
         ActiveProfile.requireCurrent(owner)
-        repository.delete(id)
+        cloudLocal.delete(id)
         true // An already absent ID is also a successful deletion.
     }
 

@@ -104,7 +104,7 @@ class RoomHistoryMigrationTest {
                 old.version = 1
             } finally { old.close() }
             val upgraded = Room.databaseBuilder(context, RepStrideDatabase::class.java, name)
-                .addMigrations(RepStrideDatabase.MIGRATION_1_2).build()
+                .addMigrations(RepStrideDatabase.MIGRATION_1_2, RepStrideDatabase.MIGRATION_2_3).build()
             try {
                 assertEquals(listOf(workout()), LocalActivityRepository(upgraded.activities(), "guest").load())
                 assertEquals(0, upgraded.activities().migrationCount(LegacyHistoryMigration.LEGACY_KEY))
