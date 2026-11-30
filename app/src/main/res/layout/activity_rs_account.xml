@@ -10,7 +10,7 @@
         <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" app:cardBackgroundColor="@color/rs_card" app:cardCornerRadius="16dp" app:strokeColor="@color/rs_outline">
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Authentication preview" android:textStyle="bold" android:textColor="@color/rs_text" android:textSize="16sp"/>
-                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="Your workout data is still stored on this device, shared by local users of this app, and not synced or isolated by account yet. Sign-in does not back up your workouts." android:textColor="@color/rs_muted" android:textSize="14sp"/>
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="Your workout history is stored separately for guest and signed-in profiles on this device. Sign-in does not back up your workouts yet. Use About to copy your guest history if it belongs to you." android:textColor="@color/rs_muted" android:textSize="14sp"/>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
         <LinearLayout android:id="@+id/rsAccountForm" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="20dp">

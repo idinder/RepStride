@@ -232,7 +232,7 @@ class WorkoutFragment : Fragment(R.layout.fragment_track) {
         report.findViewById<LinearProgressIndicator>(R.id.rsGoalProgress).progress = result.completion.coerceIn(0.0, 100.0).toInt()
         report.findViewById<TextView>(R.id.rsSummary).text = result.totalsText()
         report.findViewById<TextView>(R.id.rsBreakdown).text = result.breakdownText()
-        ReportSaver.bind(requireContext(), ActivityRecord(workout = result),
+        ReportSaver.bind(requireContext(), viewLifecycleOwner, ActivityRecord(workout = result),
             report.findViewById(R.id.rsWorkoutComparison), report.findViewById(R.id.rsWorkoutSaveFeedback),
             report.findViewById(R.id.rsWorkoutSave), report.findViewById(R.id.rsWorkoutShare))
         report.visibility = View.VISIBLE

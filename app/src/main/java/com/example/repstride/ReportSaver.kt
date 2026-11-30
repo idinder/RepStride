@@ -2,35 +2,46 @@ package com.example.repstride
 
 import android.content.Context
 import android.widget.TextView
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.lifecycleScope
 import com.google.android.material.button.MaterialButton
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
-/** Binds one generated report to one ID, making repeated save taps idempotent. */
 object ReportSaver {
-    fun bind(context: Context, record: ActivityRecord, comparison: TextView,
+    fun bind(context: Context, lifecycle: LifecycleOwner, record: ActivityRecord, comparison: TextView,
              feedback: TextView, button: MaterialButton, share: MaterialButton) {
-        share.setOnClickListener { ShareManager.send(context, ShareText.activity(record)) }
         val storage = StorageManager(context)
-        feedback.text = "Save this report to your activity history."
+        val token = Any()
+        button.tag = token
+        fun current() = button.tag === token && ActiveProfile.key() == storage.owner
+        share.setOnClickListener { if (current()) ShareManager.send(context, ShareText.activity(record)) }
+        feedback.text = "Save to ${ActiveProfile.label(storage.owner)} history."
         button.text = "Save activity"
         button.isEnabled = true
-        try {
-            comparison.text = ActivityComparison.describe(record, storage.load())
-        } catch (e: Exception) {
-            comparison.text = "Previous history could not be read. Existing data will not be overwritten."
+        comparison.text = "Loading previous history…"
+        lifecycle.lifecycleScope.launch {
+            val result = try {
+                val previous = storage.load()
+                withContext(Dispatchers.Default) { ActivityComparison.describe(record, previous) }
+            } catch (e: CancellationException) { throw e }
+              catch (e: Exception) { "Previous history unavailable. Existing data has not been overwritten." }
+            if (current()) comparison.text = result
         }
         button.setOnClickListener {
+            if (!current()) return@setOnClickListener
             button.isEnabled = false
-            try {
-                if (storage.save(record)) {
-                    button.text = "Saved to history"
-                    feedback.text = "Activity saved. Open History to view it."
-                } else {
-                    button.isEnabled = true
-                    feedback.text = "Could not save the activity. Please try again."
-                }
-            } catch (e: Exception) {
-                button.isEnabled = true
-                feedback.text = "Could not save: existing history is unreadable. Your saved data has not been replaced."
+            feedback.text = "Saving activity…"
+            lifecycle.lifecycleScope.launch {
+                val success = try { storage.save(record) } catch (e: CancellationException) { throw e }
+                    catch (e: Exception) { false }
+                if (!current()) return@launch
+                button.isEnabled = !success
+                button.text = if (success) "Saved to history" else "Save activity"
+                feedback.text = if (success) "Activity saved on this device. Open History to view it."
+                    else "Could not save. Existing history has not been replaced. Please retry."
             }
         }
     }

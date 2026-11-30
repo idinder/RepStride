@@ -8,6 +8,12 @@ import androidx.room.Query
 @Dao
 interface LocalActivityDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun markMigration(marker: LocalMigrationMarker): Long
+
+    @Query("SELECT COUNT(*) FROM local_migrations WHERE migrationKey = :key")
+    suspend fun migrationCount(key: String): Int
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(row: LocalActivityEntity): Long
 
     @Query("SELECT * FROM local_activities WHERE ownerKey = :owner ORDER BY savedAt DESC, recordId DESC")

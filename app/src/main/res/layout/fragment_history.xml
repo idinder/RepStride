@@ -16,7 +16,7 @@
             android:textSize="15sp" android:textColor="@color/rs_text" android:layout_marginTop="16dp" android:accessibilityLiveRegion="polite" android:visibility="gone"/>
         <LinearLayout android:id="@+id/rsHistoryList" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:text="The latest 100 saved activities are stored on this device. Clearing app data or uninstalling may remove them."
+            android:text="Saved activities are stored on this device with no fixed history limit. Clearing app data or uninstalling may remove them until cloud sync is enabled."
             android:textColor="@color/rs_muted" android:textSize="12sp" android:layout_marginTop="20dp"/>
     </LinearLayout>
 </ScrollView>

@@ -7,12 +7,19 @@ import android.widget.ProgressBar
 import android.widget.RadioGroup
 import android.widget.TextView
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.google.android.material.button.MaterialButton
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 class HomeFragment : Fragment(R.layout.fragment_home) {
+    private var refreshJob: Job? = null
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         // Stack cards on compact screens or when larger text is requested.
@@ -43,16 +50,31 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     }
 
     private fun refresh(root: View) {
+        refreshJob?.cancel()
+        val storage = StorageManager(requireContext())
+        refreshJob = viewLifecycleOwner.lifecycleScope.launch {
+            val content = root.findViewById<View>(R.id.rsDashboardContent)
+            val error = root.findViewById<TextView>(R.id.rsDashboardError)
+            content.visibility = View.GONE
+            error.visibility = View.VISIBLE
+            error.text = "Loading ${ActiveProfile.label(storage.owner)} history…"
+            val summary = try {
+                val records = storage.load()
+                withContext(Dispatchers.Default) { DashboardCalculator.summarize(records) }
+            } catch (e: CancellationException) { throw e }
+              catch (e: Exception) {
+                error.text = "Saved activities could not be read. Existing data has not been modified. Reopen Home to retry."
+                return@launch
+            }
+            if (ActiveProfile.key() != storage.owner) return@launch
+            render(root, summary, storage.owner)
+        }
+    }
+
+    private fun render(root: View, summary: DashboardSummary, owner: String) {
         fun text(id: Int, value: String) { root.findViewById<TextView>(id).text = value }
         val content = root.findViewById<View>(R.id.rsDashboardContent)
         val error = root.findViewById<TextView>(R.id.rsDashboardError)
-        val summary = try { DashboardCalculator.summarize(StorageManager(requireContext()).load()) }
-        catch (e: Exception) {
-            content.visibility = View.GONE
-            error.visibility = View.VISIBLE
-            error.text = "Saved activities could not be read. Your history has not been modified."
-            return
-        }
         content.visibility = View.VISIBLE
         error.visibility = View.GONE
         GoalPanel.render(root, summary, this) { refresh(root) }
@@ -61,7 +83,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         val weekLabel = "${rangeFormat.format(Date(summary.days.first().date))} – ${rangeFormat.format(Date(summary.days.last().date))}"
         text(R.id.rsWeekRange, weekLabel)
         root.findViewById<MaterialButton>(R.id.rsShareWeek).setOnClickListener {
-            ShareManager.send(requireContext(), ShareText.weekly(summary, weekLabel))
+            if (ActiveProfile.key() == owner) ShareManager.send(requireContext(), ShareText.weekly(summary, weekLabel))
         }
         text(R.id.txtWeeklySessions, "${summary.sessions} ${if (summary.sessions == 1) "session" else "sessions"}")
         text(R.id.rsSessionBreakdown, "${summary.runSessions} runs • ${summary.workoutSessions} workouts")

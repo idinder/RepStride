@@ -29,8 +29,9 @@
         <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" app:cardBackgroundColor="@color/rs_card" app:cardCornerRadius="16dp" app:strokeColor="@color/rs_outline">
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Account" android:textSize="20sp" android:textColor="@color/rs_text" android:textStyle="bold"/>
-                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Manage your Firebase account. Workout history is still device-local in this version." android:textSize="14sp" android:textColor="@color/rs_muted" android:layout_marginTop="6dp"/>
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Manage your Firebase account. History is separated by account but is not uploaded yet." android:textSize="14sp" android:textColor="@color/rs_muted" android:layout_marginTop="6dp"/>
                 <com.google.android.material.button.MaterialButton android:id="@+id/rsOpenAccount" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="Manage account" android:layout_marginTop="8dp"/>
+                <com.google.android.material.button.MaterialButton android:id="@+id/rsCopyGuestHistory" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="Copy guest history" android:visibility="gone"/>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
         <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" app:cardBackgroundColor="@color/rs_card" app:cardCornerRadius="16dp" app:strokeColor="@color/rs_outline">
@@ -48,7 +49,7 @@
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="About this app" android:textSize="20sp" android:textColor="@color/rs_text" android:textStyle="bold"/>
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/rs_disclaimer" android:textSize="14sp" android:textColor="@color/rs_text" android:layout_marginTop="8dp" android:lineSpacingExtra="3dp"/>
-                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Records and weekly goals are stored locally. History retains the latest 100 activities. Sharing is optional and excludes developer identity and location." android:textSize="14sp" android:textColor="@color/rs_muted" android:layout_marginTop="12dp"/>
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Records and weekly goals are stored locally by profile with no fixed history limit. Clearing app data or uninstalling may remove them. Sharing is optional and excludes developer identity and location." android:textSize="14sp" android:textColor="@color/rs_muted" android:layout_marginTop="12dp"/>
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/rs_copyright" android:textSize="13sp" android:textColor="@color/rs_muted" android:layout_marginTop="16dp"/>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>

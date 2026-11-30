@@ -60,7 +60,7 @@ class AccountActivity : AppCompatActivity() {
         button(R.id.rsAccountContinue).setOnClickListener { finish() }
         button(R.id.rsAccountSignOut).setOnClickListener {
             MaterialAlertDialogBuilder(this).setTitle("Sign out?")
-                .setMessage("Your existing device-local history remains on this phone and is not yet separated by account or synced.")
+                .setMessage("Your account history remains stored on this device. Signing out switches to the separate guest history. Cloud backup is not yet enabled.")
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Sign out") { _, _ ->
                     register = false; email.text.clear(); password.text.clear(); confirm.text.clear()
@@ -120,7 +120,7 @@ class AccountActivity : AppCompatActivity() {
         val available = model.auth != null
         val signedIn = user != null
         text(R.id.rsAccountTitle).text = if (signedIn) "My account" else if (register) "Create account" else "Welcome to RepStride"
-        text(R.id.rsAccountIdentity).text = if (signedIn) "Signed in as ${user?.email ?: "Firebase user"}" else "Sign in or continue using device-local storage."
+        text(R.id.rsAccountIdentity).text = if (signedIn) "Signed in as ${user?.email ?: "Firebase user"}" else "Sign in for a separate local profile, or continue as guest."
         visible(R.id.rsAccountForm, !signedIn && available)
         visible(R.id.rsAccountConfirmBox, register && !signedIn)
         visible(R.id.rsAccountReset, !register && !signedIn)

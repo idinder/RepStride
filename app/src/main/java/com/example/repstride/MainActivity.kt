@@ -8,14 +8,41 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
+import com.google.firebase.auth.FirebaseAuth
 import com.google.android.material.bottomnavigation.BottomNavigationView
 
 class MainActivity : AppCompatActivity() {
     private lateinit var bottomNavigation: BottomNavigationView
+    private var shownOwner = ActiveProfile.key()
+    private val authListener = FirebaseAuth.AuthStateListener {
+        if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) refreshProfile()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        ActiveProfile.auth()?.addAuthStateListener(authListener)
+    }
+    override fun onStop() {
+        ActiveProfile.auth()?.removeAuthStateListener(authListener)
+        super.onStop()
+    }
+    override fun onResume() {
+        super.onResume()
+        refreshProfile()
+    }
+    private fun refreshProfile() {
+        val current = ActiveProfile.key()
+        if (current == shownOwner || supportFragmentManager.isStateSaved) return
+        shownOwner = current
+        // Recreate the current destination so previous-account views and drafts are discarded.
+        showScreen(bottomNavigation.selectedItemId, force = true)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         delegate.localNightMode = ThemeSettings(this).load()
         super.onCreate(savedInstanceState)
+        shownOwner = savedInstanceState?.getString("rs_shown_owner") ?: ActiveProfile.key()
         WindowCompat.setDecorFitsSystemWindows(window, false)
         setContentView(R.layout.activity_main)
 
@@ -44,11 +71,16 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString("rs_shown_owner", shownOwner)
+        super.onSaveInstanceState(outState)
+    }
+
     fun openTrack() {
         bottomNavigation.selectedItemId = R.id.nav_track
     }
 
-    private fun showScreen(itemId: Int): Boolean {
+    private fun showScreen(itemId: Int, force: Boolean = false): Boolean {
         val fragment: Fragment = when (itemId) {
             R.id.nav_home -> HomeFragment()
             R.id.nav_track -> TrackFragment()
@@ -57,7 +89,7 @@ class MainActivity : AppCompatActivity() {
             else -> return false
         }
         val tag = itemId.toString()
-        if (supportFragmentManager.findFragmentById(R.id.fragmentContainer)?.tag == tag) return true
+        if (!force && supportFragmentManager.findFragmentById(R.id.fragmentContainer)?.tag == tag) return true
         supportFragmentManager.beginTransaction()
             .setReorderingAllowed(true)
             .replace(R.id.fragmentContainer, fragment, tag)
