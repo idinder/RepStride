@@ -9,6 +9,9 @@ import android.widget.Spinner
 import android.widget.TextView
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -31,6 +34,18 @@ class HistoryFragment : Fragment(R.layout.fragment_history) {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        val profile = ActiveProfile.key()
+        val dao = RepStrideDatabase.get(requireContext()).activities()
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                try {
+                    dao.observeActivityChanges(profile).collect {
+                        if (ActiveProfile.key() == profile) render(view)
+                    }
+                } catch (e: CancellationException) { throw e }
+                  catch (_: Exception) { /* Existing onResume load reports database errors. */ }
+            }
+        }
         val filter = view.findViewById<Spinner>(R.id.rsHistoryFilter)
         filter.adapter = ArrayAdapter(requireContext(), android.R.layout.simple_spinner_item, filters).apply {
             setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)

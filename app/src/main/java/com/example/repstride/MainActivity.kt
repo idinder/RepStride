@@ -16,7 +16,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var bottomNavigation: BottomNavigationView
     private var shownOwner = ActiveProfile.key()
     private val authListener = FirebaseAuth.AuthStateListener {
-        if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) refreshProfile()
+        if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+            refreshProfile()
+            SyncScheduler.activate(applicationContext)
+        }
     }
 
     override fun onStart() {
@@ -30,6 +33,7 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         refreshProfile()
+        SyncScheduler.activate(applicationContext)
     }
     private fun refreshProfile() {
         val current = ActiveProfile.key()

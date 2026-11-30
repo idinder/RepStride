@@ -4,9 +4,32 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface LocalActivityDao {
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun ensureSyncState(state: LocalSyncState): Long
+
+    @Query("SELECT * FROM local_sync_state WHERE ownerKey = :owner")
+    suspend fun syncState(owner: String): LocalSyncState?
+
+    @Query("SELECT * FROM local_sync_state WHERE ownerKey = :owner")
+    fun observeSyncState(owner: String): Flow<LocalSyncState?>
+
+    @Query("UPDATE local_sync_state SET revision = revision + 1 WHERE ownerKey = :owner")
+    suspend fun markSyncDirty(owner: String): Int
+
+    @Query("UPDATE local_sync_state SET acknowledged = MAX(acknowledged, :generation), lastSuccessAt = :now, lastError = NULL WHERE ownerKey = :owner AND revision >= :generation")
+    suspend fun acknowledgeSync(owner: String, generation: Long, now: Long): Int
+
+    @Query("UPDATE local_sync_state SET lastError = :message WHERE ownerKey = :owner")
+    suspend fun recordSyncError(owner: String, message: String): Int
+
+    // Room invalidates this query when activity rows change, even if count is unchanged.
+    @Query("SELECT COUNT(*) FROM local_activities WHERE ownerKey = :owner")
+    fun observeActivityChanges(owner: String): Flow<Int>
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun markDeleted(row: LocalDeletion): Long
 

@@ -21,7 +21,10 @@ class AccountActivity : AppCompatActivity() {
     private lateinit var password: EditText
     private lateinit var confirm: EditText
     private var register = false
-    private val authListener = FirebaseAuth.AuthStateListener { render() }
+    private val authListener = FirebaseAuth.AuthStateListener {
+        render()
+        SyncScheduler.activate(applicationContext)
+    }
     private fun text(id: Int) = findViewById<TextView>(id)
     private fun button(id: Int) = findViewById<MaterialButton>(id)
     private fun visible(id: Int, show: Boolean) {
@@ -60,7 +63,7 @@ class AccountActivity : AppCompatActivity() {
         button(R.id.rsAccountContinue).setOnClickListener { finish() }
         button(R.id.rsAccountSignOut).setOnClickListener {
             MaterialAlertDialogBuilder(this).setTitle("Sign out?")
-                .setMessage("Your account history remains stored on this device. Signing out switches to the separate guest history. Unsynchronised changes stay on this device. Use About > Sync now before signing out if you want them backed up.")
+                .setMessage("Your account history remains stored on this device. Signing out switches to the separate guest history. Unsynchronised changes stay on this device until you sign in to this account again. Check the last successful sync in About before signing out.")
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Sign out") { _, _ ->
                     register = false; email.text.clear(); password.text.clear(); confirm.text.clear()

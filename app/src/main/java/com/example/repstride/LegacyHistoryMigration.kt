@@ -63,6 +63,7 @@ class LegacyHistoryMigration(private val db: RepStrideDatabase, private val read
                 }
             }
             check(dao.markMigration(LocalMigrationMarker(key)) != -1L)
+            if (inserted > 0) SyncJournal(db, owner).changed()
             ImportResult(inserted, false)
         }
     }

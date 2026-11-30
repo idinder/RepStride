@@ -12,13 +12,15 @@ class CloudLocalStore(private val db: RepStrideDatabase, private val owner: Stri
         if (dao.deletionCount(owner, record.id) > 0) return@withTransaction false
         if (dao.find(owner, record.id) == null) {
             check(dao.insert(row(record)) != -1L)
+            if (owner != "guest") SyncJournal(db, owner).changed()
         }
         true // A repeated save keeps the first timestamp and original record.
     }
 
     suspend fun delete(id: String) = db.withTransaction {
-        if (owner != "guest") dao.markDeleted(LocalDeletion(owner, id))
-        dao.delete(owner, id)
+        val newMarker = owner != "guest" && dao.markDeleted(LocalDeletion(owner, id)) != -1L
+        val removed = dao.delete(owner, id)
+        if (owner != "guest" && (newMarker || removed > 0)) SyncJournal(db, owner).changed()
         Unit
     }
 

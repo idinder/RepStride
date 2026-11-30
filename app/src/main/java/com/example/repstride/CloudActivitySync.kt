@@ -17,7 +17,7 @@ import kotlinx.coroutines.withTimeout
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-/** Explicit online sync only. A later phase will schedule automatic retries. */
+/** One server-confirmed, idempotent sync pass, invoked by CloudSyncWorker. */
 class CloudActivitySync(context: Context) {
     private val app = context.applicationContext
     data class Result(val uploaded: Int, val downloadedChanges: Int)

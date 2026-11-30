@@ -8,6 +8,9 @@ import android.widget.RadioGroup
 import android.widget.TextView
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -22,6 +25,18 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     private var refreshJob: Job? = null
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        val profile = ActiveProfile.key()
+        val dao = RepStrideDatabase.get(requireContext()).activities()
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                try {
+                    dao.observeActivityChanges(profile).collect {
+                        if (ActiveProfile.key() == profile) refresh(view)
+                    }
+                } catch (e: CancellationException) { throw e }
+                  catch (_: Exception) { /* Existing onResume load reports database errors. */ }
+            }
+        }
         // Stack cards on compact screens or when larger text is requested.
         val config = resources.configuration
         val metrics = view.findViewById<LinearLayout>(R.id.rsMetricRow)
