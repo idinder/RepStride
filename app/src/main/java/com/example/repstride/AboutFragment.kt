@@ -24,6 +24,9 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
                 Toast.makeText(requireContext(), "Cannot open the repository on this device.", Toast.LENGTH_LONG).show()
             }
         }
+        view.findViewById<MaterialButton>(R.id.rsOpenAccount).setOnClickListener {
+            startActivity(Intent(requireContext(), AccountActivity::class.java))
+        }
         val settings = ThemeSettings(requireContext())
         val group = view.findViewById<RadioGroup>(R.id.rsThemeChoice)
         fun buttonFor(mode: Int) = when (mode) {

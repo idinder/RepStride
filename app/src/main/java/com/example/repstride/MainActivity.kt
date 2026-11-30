@@ -1,6 +1,8 @@
 package com.example.repstride
 
 import android.os.Bundle
+import android.content.Intent
+import android.content.Context
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -34,6 +36,11 @@ class MainActivity : AppCompatActivity() {
         // Android restores the current fragment after rotation or theme changes.
         if (savedInstanceState == null) {
             showScreen(R.id.nav_home)
+            val prefs = getSharedPreferences("repstride_account_ui", Context.MODE_PRIVATE)
+            if (!prefs.getBoolean("account_intro_opened", false)) {
+                prefs.edit().putBoolean("account_intro_opened", true).apply()
+                startActivity(Intent(this, AccountActivity::class.java))
+            }
         }
     }
 

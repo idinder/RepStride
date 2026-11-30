@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "975033520031",
+    "project_id": "repstride-88267",
+    "storage_bucket": "repstride-88267.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:975033520031:android:ee7bd2037bb4a643eff7aa",
+        "android_client_info": {
+          "package_name": "com.example.repstride"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD7TUQwQI_IUXBGTTbW-6MhHiKBrCNhqrQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
