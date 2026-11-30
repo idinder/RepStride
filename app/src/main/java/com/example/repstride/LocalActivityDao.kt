@@ -1,0 +1,24 @@
+package com.example.repstride
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+
+@Dao
+interface LocalActivityDao {
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insert(row: LocalActivityEntity): Long
+
+    @Query("SELECT * FROM local_activities WHERE ownerKey = :owner ORDER BY savedAt DESC, recordId DESC")
+    suspend fun load(owner: String): List<LocalActivityEntity>
+
+    @Query("SELECT * FROM local_activities WHERE ownerKey = :owner ORDER BY savedAt DESC, recordId DESC LIMIT :limit OFFSET :offset")
+    suspend fun page(owner: String, limit: Int, offset: Int): List<LocalActivityEntity>
+
+    @Query("SELECT COUNT(*) FROM local_activities WHERE ownerKey = :owner")
+    suspend fun count(owner: String): Int
+
+    @Query("DELETE FROM local_activities WHERE ownerKey = :owner AND recordId = :id")
+    suspend fun delete(owner: String, id: String): Int
+}
