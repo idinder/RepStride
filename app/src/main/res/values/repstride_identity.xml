@@ -5,8 +5,8 @@
     <string name="rs_student_group">3B2</string>
     <string name="rs_programme_code">CS270</string>
     <string name="rs_repo_url" translatable="false">https://github.com/idinder/RepStride</string>
-    <string name="rs_version">Version 1.0 • ICT602</string>
-    <string name="rs_copyright">© 2026 RepStride. All rights reserved.</string>
-    <string name="rs_disclaimer">RepStride records user-entered fitness activities and provides descriptive performance calculations. It is not medical advice or a professional training prescription. Goals and rest durations are selected by the user.</string>
+    <string name="rs_version">Version 2.0 • ICT602</string>
+    <string name="rs_copyright">© 2026 RepStrides. All rights reserved.</string>
+    <string name="rs_disclaimer">RepStrides records user-entered fitness activities and provides descriptive performance calculations. It is not medical advice or a professional training prescription. Goals and rest durations are selected by the user.</string>
     <color name="rs_launcher_background">#101210</color>
 </resources>
