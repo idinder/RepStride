@@ -7,16 +7,30 @@
             android:textColor="@color/rs_text" android:textSize="30sp" android:textStyle="bold"/>
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Review your training journey."
             android:textColor="@color/rs_muted" android:textSize="14sp" android:layout_marginTop="6dp"/>
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Filter activities"
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Activity or exercise"
             android:textColor="@color/rs_text" android:textSize="14sp" android:labelFor="@+id/rsHistoryFilter" android:layout_marginTop="20dp"/>
-        <Spinner android:id="@+id/rsHistoryFilter" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:spinnerMode="dropdown"/>
+        <Spinner android:id="@+id/rsHistoryFilter" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:spinnerMode="dropdown" android:saveEnabled="false"/>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Saved date (local time)" android:textColor="@color/rs_text" android:layout_marginTop="12dp"/>
+            <com.google.android.material.button.MaterialButton android:id="@+id/rsHistoryFrom" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="From: Any date" style="@style/Widget.Material3.Button.OutlinedButton"/>
+            <com.google.android.material.button.MaterialButton android:id="@+id/rsHistoryTo" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="To: Any date" style="@style/Widget.Material3.Button.OutlinedButton"/>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+            <com.google.android.material.button.MaterialButton android:id="@+id/rsHistoryLast7" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:minHeight="48dp" android:text="Last 7 days" style="@style/Widget.Material3.Button.OutlinedButton"/>
+            <com.google.android.material.button.MaterialButton android:id="@+id/rsHistoryLast30" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:minHeight="48dp" android:text="Last 30 days" style="@style/Widget.Material3.Button.OutlinedButton"/>
+        </LinearLayout>
+        <com.google.android.material.button.MaterialButton android:id="@+id/rsHistoryApply" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="Apply filters"/>
+            <com.google.android.material.button.MaterialButton android:id="@+id/rsHistoryReset" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="Reset all filters" style="@style/Widget.Material3.Button.OutlinedButton"/>
+        <TextView android:id="@+id/rsHistoryFilterError" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/rs_text" android:visibility="gone" android:accessibilityLiveRegion="polite"/>
         <TextView android:id="@+id/rsHistoryCount" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:textSize="14sp" android:textColor="@color/rs_muted" android:layout_marginTop="8dp" android:accessibilityLiveRegion="polite"/>
         <TextView android:id="@+id/rsHistoryMessage" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:textSize="15sp" android:textColor="@color/rs_text" android:layout_marginTop="16dp" android:accessibilityLiveRegion="polite" android:visibility="gone"/>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+            <com.google.android.material.button.MaterialButton android:id="@+id/rsHistoryPrev" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:minHeight="48dp" android:text="Previous page" style="@style/Widget.Material3.Button.OutlinedButton"/>
+            <com.google.android.material.button.MaterialButton android:id="@+id/rsHistoryNext" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:minHeight="48dp" android:text="Next page" style="@style/Widget.Material3.Button.OutlinedButton"/>
+        </LinearLayout>
         <LinearLayout android:id="@+id/rsHistoryList" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:text="Saved activities are stored on this device with no fixed history limit. Clearing app data or uninstalling may remove them until cloud sync is enabled."
+            android:text="History has no fixed record limit. Only successfully synced account activities can be recovered on another device. Guest and pending records are local."
             android:textColor="@color/rs_muted" android:textSize="12sp" android:layout_marginTop="20dp"/>
     </LinearLayout>
 </ScrollView>

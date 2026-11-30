@@ -20,6 +20,18 @@ class StorageManager(context: Context, val owner: String = ActiveProfile.key()) 
         repository.load().also { ActiveProfile.requireCurrent(owner) }
     }
 
+    suspend fun historyPage(filter: HistoryFilter, range: HistoryRange, after: HistoryCursor?): HistoryPage = withContext(Dispatchers.IO) {
+        ActiveProfile.requireCurrent(owner)
+        migration.migrate()
+        HistoryReader(db, owner).page(filter, range, after).also { ActiveProfile.requireCurrent(owner) }
+    }
+
+    suspend fun previousFor(record: ActivityRecord): List<ActivityRecord> = withContext(Dispatchers.IO) {
+        ActiveProfile.requireCurrent(owner)
+        migration.migrate()
+        HistoryReader(db, owner).previous(record).also { ActiveProfile.requireCurrent(owner) }
+    }
+
     suspend fun save(record: ActivityRecord): Boolean = withContext(Dispatchers.IO) {
         ActiveProfile.requireCurrent(owner)
         migration.migrate()

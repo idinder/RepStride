@@ -57,6 +57,13 @@ interface LocalActivityDao {
     @Query("SELECT * FROM local_activities WHERE ownerKey = :owner ORDER BY savedAt DESC, recordId DESC LIMIT :limit OFFSET :offset")
     suspend fun page(owner: String, limit: Int, offset: Int): List<LocalActivityEntity>
 
+    // Stable keyset pagination; equal timestamps are ordered by record ID.
+    @Query("SELECT * FROM local_activities WHERE ownerKey = :owner AND savedAt >= :from AND savedAt < :until ORDER BY savedAt DESC, recordId DESC LIMIT :limit")
+    suspend fun historyFirst(owner: String, from: Long, until: Long, limit: Int): List<LocalActivityEntity>
+
+    @Query("SELECT * FROM local_activities WHERE ownerKey = :owner AND savedAt >= :from AND savedAt < :until AND (savedAt < :beforeTime OR (savedAt = :beforeTime AND recordId < :beforeId)) ORDER BY savedAt DESC, recordId DESC LIMIT :limit")
+    suspend fun historyAfter(owner: String, from: Long, until: Long, beforeTime: Long, beforeId: String, limit: Int): List<LocalActivityEntity>
+
     @Query("SELECT COUNT(*) FROM local_activities WHERE ownerKey = :owner")
     suspend fun count(owner: String): Int
 
