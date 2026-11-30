@@ -15,8 +15,6 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.flow.collect
-import java.text.DateFormat
-import java.util.Date
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -51,18 +49,11 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
         val profile = ActiveProfile.key()
         status.text = if (profile == "guest") "Guest: local storage only." else "Checking sync status…"
         if (profile != "guest") {
-            val dao = RepStrideDatabase.get(requireContext()).activities()
             viewLifecycleOwner.lifecycleScope.launch {
                 viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                     try {
-                        dao.observeSyncState(profile).collect { state ->
-                            if (ActiveProfile.key() != profile) return@collect
-                            val last = state?.lastSuccessAt?.takeIf { it > 0L }?.let {
-                                DateFormat.getDateTimeInstance().format(Date(it))
-                            } ?: "Not yet completed"
-                            val pending = if (state == null || state.pending) "Local changes may be pending." else "Local changes acknowledged at last completed pass."
-                            status.text = "$pending\nLast successful sync: $last" +
-                                (state?.lastError?.let { "\n$it" } ?: "") + "\nAutomatic sync when online."
+                        AccountSyncStatus(requireContext(), profile).observe().collect { snapshot ->
+                            if (ActiveProfile.key() == profile) status.text = snapshot.description()
                         }
                     } catch (e: CancellationException) { throw e }
                       catch (_: Exception) { status.text = "Sync status unavailable. Local history is retained." }

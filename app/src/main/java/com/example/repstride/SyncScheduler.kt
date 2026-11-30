@@ -15,10 +15,10 @@ import java.util.concurrent.TimeUnit
 
 /** Only the currently signed-in account can run cloud work. Room remains the durable queue. */
 object SyncScheduler {
-    private const val PERIODIC = "repstride-cloud-periodic-v1"
+    internal const val PERIODIC = "repstride-cloud-periodic-v1"
     private var configuredOwner: String? = null
     private val online = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
-    private fun name(owner: String) = "repstride-cloud-now:$owner"
+    internal fun immediateName(owner: String) = "repstride-cloud-now:$owner"
 
     @Synchronized fun activate(context: Context) {
         val app = context.applicationContext
@@ -26,7 +26,7 @@ object SyncScheduler {
         try {
             val wm = WorkManager.getInstance(app)
             if (configuredOwner != owner) {
-                configuredOwner?.takeIf { it != "guest" }?.let { wm.cancelUniqueWork(name(it)) }
+                configuredOwner?.takeIf { it != "guest" }?.let { wm.cancelUniqueWork(immediateName(it)) }
                 if (owner == "guest") {
                     wm.cancelUniqueWork(PERIODIC)
                 } else {
@@ -57,7 +57,7 @@ object SyncScheduler {
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
                 .build()
             WorkManager.getInstance(context.applicationContext)
-                .enqueueUniqueWork(name(owner), ExistingWorkPolicy.KEEP, work)
+                .enqueueUniqueWork(immediateName(owner), ExistingWorkPolicy.KEEP, work)
             true // request submitted; not a promise of completion
         } catch (_: Exception) {
             Log.w("RepStrideSync", "Could not enqueue cloud sync; local data retained.")
