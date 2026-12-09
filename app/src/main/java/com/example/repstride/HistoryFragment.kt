@@ -34,14 +34,47 @@ class HistoryFragment : Fragment(R.layout.fragment_history) {
     private var next: HistoryCursor? = null
     private lateinit var storage: StorageManager
 
+    companion object {
+        private const val ARG_WEEK_FIRST = "rs_week_first"
+        private const val ARG_WEEK_LAST = "rs_week_last"
+        private const val STATE_FROM = "rs_history_applied_from"
+        private const val STATE_UNTIL = "rs_history_applied_until"
+        private const val STATE_FILTER = "rs_history_applied_filter"
+
+        fun weekArguments(firstDay: Long, lastDay: Long): Bundle = Bundle().apply {
+            putLong(ARG_WEEK_FIRST, firstDay)
+            putLong(ARG_WEEK_LAST, lastDay)
+        }
+    }
+
+    private fun dayAt(timestamp: Long): HistoryDay = HistoryDay.at(timestamp)
+
+    private fun initialRange(state: Bundle?): HistoryRange {
+        if (state != null && state.containsKey(STATE_FROM) && state.containsKey(STATE_UNTIL)) {
+            return HistoryRange(state.getLong(STATE_FROM), state.getLong(STATE_UNTIL))
+        }
+        val args = arguments
+        if (args != null && args.containsKey(ARG_WEEK_FIRST) && args.containsKey(ARG_WEEK_LAST)) {
+            return HistoryRange.dashboardWeek(args.getLong(ARG_WEEK_FIRST), args.getLong(ARG_WEEK_LAST))
+        }
+        return HistoryRange()
+    }
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         storage = StorageManager(requireContext())
-        start = null; end = null; filter = HistoryFilter.all.first(); range = HistoryRange()
+        range = initialRange(savedInstanceState)
+        start = if (range.from == 0L) null else dayAt(range.from)
+        end = if (range.until == Long.MAX_VALUE) null else dayAt(range.until - 1L)
+        filter = HistoryFilter.all.firstOrNull { it.label == savedInstanceState?.getString(STATE_FILTER) }
+            ?: HistoryFilter.all.first()
         cursors.clear(); cursors.add(null)
         val spinner = view.findViewById<Spinner>(R.id.rsHistoryFilter)
         spinner.adapter = ArrayAdapter(requireContext(), android.R.layout.simple_spinner_item,
             HistoryFilter.all.map { it.label }).apply { setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+        // Restore the applied filter ourselves so the spinner and SQL range agree.
+        spinner.isSaveEnabled = false
+        spinner.setSelection(HistoryFilter.all.indexOf(filter))
         view.findViewById<MaterialButton>(R.id.rsHistoryFrom).setOnClickListener { chooseDate(view, true) }
         view.findViewById<MaterialButton>(R.id.rsHistoryTo).setOnClickListener { chooseDate(view, false) }
         view.findViewById<MaterialButton>(R.id.rsHistoryLast7).setOnClickListener { recent(view, 7) }
@@ -70,6 +103,13 @@ class HistoryFragment : Fragment(R.layout.fragment_history) {
             }
         }
         render(view)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putLong(STATE_FROM, range.from)
+        outState.putLong(STATE_UNTIL, range.until)
+        outState.putString(STATE_FILTER, filter.label)
     }
 
     override fun onResume() {

@@ -14,7 +14,8 @@ data class ActivityRecord(
 ) {
     init { require((workout == null) != (run == null)); require(id.isNotBlank() && timestamp > 0) }
     val isRun: Boolean get() = run != null
-    val title: String get() = run?.input?.type ?: "Calisthenics workout"
+    val title: String get() = run?.input?.type
+        ?: workout!!.exercises.joinToString(" + ") { it.input.name.trim() }
     val summary: String get() = run?.let { "${decimal(it.distanceKm)} km • ${RunningCalculator.paceText(it.paceSeconds)} min/km" + (it.input.avgHr?.let { hr -> " • $hr bpm avg" } ?: "") }
         ?: workout!!.let { "${it.exercises.size} exercise(s) • ${it.sets} sets" + (if (it.hasReps) " • ${it.actual} reps" else "") + (if (it.hasHolds) " • ${it.holdSeconds} sec holds" else "") }
     fun details(): String = run?.let {

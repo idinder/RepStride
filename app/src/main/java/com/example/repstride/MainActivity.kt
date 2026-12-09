@@ -15,6 +15,8 @@ import com.google.android.material.bottomnavigation.BottomNavigationView
 class MainActivity : AppCompatActivity() {
     private lateinit var bottomNavigation: BottomNavigationView
     private var shownOwner = ActiveProfile.key()
+    // Only populated during an explicit dashboard navigation request.
+    private var requestedArguments: Bundle? = null
     private val authListener = FirebaseAuth.AuthStateListener {
         if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
             refreshProfile()
@@ -62,7 +64,7 @@ class MainActivity : AppCompatActivity() {
         ViewCompat.requestApplyInsets(root)
 
         bottomNavigation.setOnItemSelectedListener { item ->
-            showScreen(item.itemId)
+            showScreen(item.itemId, force = requestedArguments != null, screenArguments = requestedArguments)
         }
         // Android restores the current fragment after rotation or theme changes.
         if (savedInstanceState == null) {
@@ -80,11 +82,31 @@ class MainActivity : AppCompatActivity() {
         super.onSaveInstanceState(outState)
     }
 
-    fun openTrack() {
-        bottomNavigation.selectedItemId = R.id.nav_track
+    fun openTrack(running: Boolean = false) {
+        navigateTo(R.id.nav_track, TrackFragment.startArguments(running))
     }
 
-    private fun showScreen(itemId: Int, force: Boolean = false): Boolean {
+    fun openWeekHistory(firstDay: Long, lastDay: Long) {
+        navigateTo(R.id.nav_history, HistoryFragment.weekArguments(firstDay, lastDay))
+    }
+
+    private fun navigateTo(itemId: Int, args: Bundle) {
+        if (supportFragmentManager.isStateSaved) return
+        // NavigationBarView invokes the selection listener synchronously. Use the same
+        // transaction for selection and explicit arguments; do not add a second fragment.
+        if (bottomNavigation.selectedItemId == itemId) {
+            showScreen(itemId, force = true, screenArguments = args)
+        } else {
+            requestedArguments = args
+            try {
+                bottomNavigation.selectedItemId = itemId
+            } finally {
+                requestedArguments = null
+            }
+        }
+    }
+
+    private fun showScreen(itemId: Int, force: Boolean = false, screenArguments: Bundle? = null): Boolean {
         val fragment: Fragment = when (itemId) {
             R.id.nav_home -> HomeFragment()
             R.id.nav_track -> TrackFragment()
@@ -94,6 +116,7 @@ class MainActivity : AppCompatActivity() {
         }
         val tag = itemId.toString()
         if (!force && supportFragmentManager.findFragmentById(R.id.fragmentContainer)?.tag == tag) return true
+        if (screenArguments != null) fragment.arguments = screenArguments
         supportFragmentManager.beginTransaction()
             .setReorderingAllowed(true)
             .replace(R.id.fragmentContainer, fragment, tag)

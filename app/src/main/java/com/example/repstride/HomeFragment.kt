@@ -56,6 +56,12 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         view.findViewById<MaterialButton>(R.id.btnLogActivity).setOnClickListener {
             (activity as? MainActivity)?.openTrack()
         }
+        view.findViewById<View>(R.id.rsDashboardRunningCard).setOnClickListener {
+            (activity as? MainActivity)?.openTrack(running = true)
+        }
+        view.findViewById<View>(R.id.rsDashboardWorkoutCard).setOnClickListener {
+            (activity as? MainActivity)?.openTrack(running = false)
+        }
         view.findViewById<RadioGroup>(R.id.rsChartMode).setOnCheckedChangeListener { _, _ -> refresh(view) }
     }
 
@@ -104,6 +110,18 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         text(R.id.rsSessionBreakdown, "${summary.runSessions} runs • ${summary.workoutSessions} workouts")
         text(R.id.txtWeeklyDistance, ActivityRecord.decimal(summary.distanceKm))
         text(R.id.txtWeeklyReps, summary.repetitions.toString())
+        root.findViewById<View>(R.id.rsDashboardWeekCard).apply {
+            contentDescription = "This week, $weekLabel, ${summary.sessions} sessions. View this week's history."
+            setOnClickListener {
+                if (ActiveProfile.key() == owner) {
+                    (activity as? MainActivity)?.openWeekHistory(summary.days.first().date, summary.days.last().date)
+                }
+            }
+        }
+        root.findViewById<View>(R.id.rsDashboardRunningCard).contentDescription =
+            "Running, ${ActivityRecord.decimal(summary.distanceKm)} kilometres this week. Open running tracker."
+        root.findViewById<View>(R.id.rsDashboardWorkoutCard).contentDescription =
+            "Calisthenics, ${summary.repetitions} repetitions this week. Open calisthenics tracker."
         text(R.id.rsWeeklySets, "${summary.sets} sets")
         text(R.id.rsWeeklyHolds, "${summary.holdSeconds / 60}m ${summary.holdSeconds % 60}s")
         text(R.id.rsWeeklyPace, summary.averagePaceSeconds?.let { "${RunningCalculator.paceText(it)} min/km" } ?: "—")

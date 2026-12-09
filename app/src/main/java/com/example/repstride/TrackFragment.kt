@@ -9,9 +9,17 @@ import com.google.android.material.button.MaterialButtonToggleGroup
 class TrackFragment : Fragment(R.layout.fragment_track_tabs) {
     private var running = false
 
+    companion object {
+        private const val ARG_START_RUNNING = "rs_start_running"
+        fun startArguments(running: Boolean): Bundle = Bundle().apply {
+            putBoolean(ARG_START_RUNNING, running)
+        }
+    }
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        running = savedInstanceState?.getBoolean("rs_running_tab") ?: false
+        running = savedInstanceState?.getBoolean("rs_running_tab")
+            ?: arguments?.getBoolean(ARG_START_RUNNING) ?: false
         val manager = childFragmentManager
         val transaction = manager.beginTransaction().setReorderingAllowed(true)
         if (manager.findFragmentByTag("workout") == null) {

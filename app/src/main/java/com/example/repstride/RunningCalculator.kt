@@ -24,7 +24,7 @@ data class RunResult(val input: RunInput) {
 }
 
 object RunningCalculator {
-    val runTypes = listOf("Easy run", "MAF run", "Recovery run", "Tempo run", "Interval run", "Long run", "Hard run")
+    val runTypes = listOf("Easy run", "MAF run", "Recovery run", "Tempo run", "Interval run", "Long run", "Hard run", "Brisk Walking")
 
     // Accept up to two decimal places; reject blank, NaN, exponents and out-of-range values.
     fun parseDistance(raw: String): Int? {

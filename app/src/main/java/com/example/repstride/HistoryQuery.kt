@@ -12,12 +12,19 @@ data class HistoryDay(val year: Int, val month: Int, val day: Int) {
     }
     companion object {
         fun from(c: Calendar) = HistoryDay(c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1, c.get(Calendar.DAY_OF_MONTH))
+        fun at(timestamp: Long, zone: TimeZone = TimeZone.getDefault()) = from(Calendar.getInstance(zone).apply {
+            timeInMillis = timestamp
+        })
     }
 }
 
 data class HistoryRange(val from: Long = 0L, val until: Long = Long.MAX_VALUE) {
     init { require(from < until) { "Start date must not be after end date." } }
     companion object {
+        /** Use the exact first and last dates shown by the dashboard, not a rolling seven-day window. */
+        fun dashboardWeek(firstDay: Long, lastDay: Long, zone: TimeZone = TimeZone.getDefault()): HistoryRange =
+            days(HistoryDay.at(firstDay, zone), HistoryDay.at(lastDay, zone), zone)
+
         fun days(start: HistoryDay?, end: HistoryDay?, zone: TimeZone = TimeZone.getDefault()): HistoryRange {
             val lower = start?.calendar(zone)?.timeInMillis ?: 0L
             val upper = end?.calendar(zone)?.apply { add(Calendar.DAY_OF_MONTH, 1) }?.timeInMillis ?: Long.MAX_VALUE
