@@ -16,27 +16,38 @@ object ActivityRecordCodec {
             put("distance", input.distanceCentiKm)
             put("minutes", input.minutes)
             put("seconds", input.seconds)
-            put("target", input.targetCentiKm)
+            input.targetCentiKm?.let { put("target", it) }
+            input.avgHr?.let { put("avgHr", it) }
+            input.maxHr?.let { put("maxHr", it) }
+            input.rpe?.let { put("rpe", it) }
         } else {
             put("type", "workout")
             val exercises = JSONArray()
             record.workout!!.exercises.forEach { result ->
                 val e = result.input
                 exercises.put(JSONObject().apply {
-                    put("name", e.name); put("targetSets", e.targetSets); put("targetReps", e.targetReps)
+                    put("name", e.name)
+                    e.targetSets?.let { put("targetSets", it) }
+                    e.targetReps?.let { put("targetReps", it) }
                     put("reps", JSONArray().apply { e.actualReps.forEach { put(it) } })
+                    if (e.loadsCentiKg.isNotEmpty()) put("loadsCentiKg", JSONArray().apply {
+                        e.loadsCentiKg.forEach { put(it ?: JSONObject.NULL) }
+                    })
                 })
             }
             put("exercises", exercises)
         }
     }
 
+    private fun optionalInt(obj: JSONObject, key: String): Int? = if (obj.isNull(key)) null else obj.getInt(key)
+
     fun decode(obj: JSONObject): ActivityRecord {
         val id = obj.getString("id")
         val time = obj.getLong("timestamp")
         return when (obj.getString("type")) {
             "run" -> ActivityRecord(id, time, run = RunningCalculator.analyze(RunInput(
-                obj.getString("runType"), obj.getInt("distance"), obj.getInt("minutes"), obj.getInt("seconds"), obj.getInt("target")
+                obj.getString("runType"), obj.getInt("distance"), obj.getInt("minutes"), obj.getInt("seconds"), optionalInt(obj, "target"),
+                optionalInt(obj, "avgHr"), optionalInt(obj, "maxHr"), optionalInt(obj, "rpe")
             )))
             "workout" -> {
                 val array = obj.getJSONArray("exercises")
@@ -45,8 +56,12 @@ object ActivityRecordCodec {
                     val e = array.getJSONObject(i)
                     val reps = e.getJSONArray("reps")
                     require(reps.length() in 1..10)
-                    ExerciseInput(e.getString("name"), e.getInt("targetSets"), e.getInt("targetReps"),
-                        (0 until reps.length()).map { reps.getInt(it) })
+                    val loads = if (e.has("loadsCentiKg")) e.getJSONArray("loadsCentiKg").let { arr ->
+                        require(arr.length() == reps.length())
+                        (0 until arr.length()).map { j -> if (arr.isNull(j)) null else arr.getInt(j) }
+                    } else emptyList()
+                    ExerciseInput(e.getString("name"), optionalInt(e, "targetSets"), optionalInt(e, "targetReps"),
+                        (0 until reps.length()).map { reps.getInt(it) }, loads)
                 }
                 ActivityRecord(id, time, workout = FitnessCalculator.analyzeWorkout(inputs))
             }

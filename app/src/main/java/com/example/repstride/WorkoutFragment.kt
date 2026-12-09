@@ -11,17 +11,18 @@ import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import com.google.android.material.button.MaterialButton
-import com.google.android.material.progressindicator.LinearProgressIndicator
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
-import java.util.Locale
 
 class WorkoutFragment : Fragment(R.layout.fragment_track) {
-    private data class ExerciseViews(val card: View, val sets: MutableList<View> = mutableListOf(), var timed: Boolean = false)
+    private data class ExerciseViews(val card: View, val sets: MutableList<View> = mutableListOf(), var timed: Boolean = false, var perLeg: Boolean = false, var previousJob: Job? = null)
     private val exercises = mutableListOf<ExerciseViews>()
-    private val exerciseNames = arrayOf("Select exercise", "Push-up", "Pull-up", "Chin-up", "Dip",
-        "Squat", "Lunge", "Sit-up", "Leg raise", "Australian pull-up", "Diamond push-up", "Plank", "Hollow Body Hold", "Pike Push-up", "Calf Raises")
+    private val exerciseNames = (listOf("Select exercise") + ExerciseCatalog.names).toTypedArray()
     private lateinit var container: LinearLayout
     private lateinit var report: View
     private lateinit var message: TextView
@@ -62,43 +63,59 @@ class WorkoutFragment : Fragment(R.layout.fragment_track) {
         val selection = (draft?.getInt("type") ?: 0).coerceIn(exerciseNames.indices)
         spinner.setSelection(selection)
         entry.timed = ExerciseUnits.timed(exerciseNames[selection])
+        entry.perLeg = ExerciseCatalog.perLeg(exerciseNames[selection])
         spinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, selected: View?, position: Int, id: Long) {
                 card.findViewById<TextView>(R.id.rsExerciseError).visibility = View.GONE
                 val timed = ExerciseUnits.timed(exerciseNames.getOrElse(position) { "" })
-                if (timed != entry.timed) {
+                val perLeg = ExerciseCatalog.perLeg(exerciseNames.getOrElse(position) { "" })
+                if (timed != entry.timed || perLeg != entry.perLeg) {
                     entry.timed = timed
-                    card.findViewById<TextInputEditText>(R.id.rsTargetReps).setText("")
+                    entry.perLeg = perLeg
                     entry.sets.forEach { it.findViewById<TextInputEditText>(R.id.rsActualReps).setText("") }
                 }
+                showPrevious(entry, exerciseNames.getOrElse(position) { exerciseNames[0] })
                 refreshLabels()
                 invalidateReport()
             }
             override fun onNothingSelected(parent: AdapterView<*>?) { invalidateReport() }
         }
-        val targetSets = card.findViewById<TextInputEditText>(R.id.rsTargetSets)
-        val targetReps = card.findViewById<TextInputEditText>(R.id.rsTargetReps)
-        targetSets.setText(draft?.getString("target_sets") ?: "3")
-        targetReps.setText(draft?.getString("target_reps") ?: "10")
-        watch(targetSets, card.findViewById(R.id.rsTargetSetsLayout))
-        watch(targetReps, card.findViewById(R.id.rsTargetRepsLayout))
         card.findViewById<MaterialButton>(R.id.rsAddSet).setOnClickListener { addSet(entry) }
         card.findViewById<MaterialButton>(R.id.rsRemoveExercise).setOnClickListener {
             if (exercises.size > 1) {
+                entry.previousJob?.cancel()
                 exercises.remove(entry)
                 container.removeView(card)
                 refreshLabels()
                 invalidateReport()
             }
         }
-        val values = draft?.getStringArrayList("reps") ?: arrayListOf("", "", "")
-        values.take(10).forEach { addSet(entry, it) }
+        val values = draft?.getStringArrayList("reps") ?: arrayListOf("")
+        val loads = draft?.getStringArrayList("loads").orEmpty()
+        values.take(10).forEachIndexed { i, value -> addSet(entry, value, loads.getOrElse(i) { "" }) }
         if (entry.sets.isEmpty()) addSet(entry)
         refreshLabels()
         invalidateReport()
     }
 
-    private fun addSet(entry: ExerciseViews, value: String = "") {
+    private fun showPrevious(entry: ExerciseViews, name: String) {
+        entry.previousJob?.cancel()
+        val label = entry.card.findViewById<TextView>(R.id.rsPreviousSets)
+        if (name == exerciseNames[0]) { label.text = "Select an exercise to view previous sets."; return }
+        val storage = StorageManager(requireContext())
+        label.text = "Loading previous sets…"
+        entry.previousJob = viewLifecycleOwner.lifecycleScope.launch {
+            val text = try {
+                val page = storage.historyPage(HistoryFilter(name, HistoryFilter.Kind.EXERCISE, name), HistoryRange(), null)
+                val last = page.records.firstOrNull()?.workout?.exercises?.firstOrNull { it.input.name.equals(name, true) }
+                if (last == null) "No previous sets recorded." else "Previous: ${last.input.setsText()}"
+            } catch (e: CancellationException) { throw e }
+            catch (e: Exception) { "Previous sets unavailable." }
+            if (entry in exercises && ActiveProfile.key() == storage.owner) label.text = text
+        }
+    }
+
+    private fun addSet(entry: ExerciseViews, value: String = "", load: String = "") {
         if (entry.sets.size >= 10) return
         val setContainer = entry.card.findViewById<LinearLayout>(R.id.rsSetContainer)
         val row = layoutInflater.inflate(R.layout.item_rs_set, setContainer, false)
@@ -106,6 +123,9 @@ class WorkoutFragment : Fragment(R.layout.fragment_track) {
         setContainer.addView(row)
         val input = row.findViewById<TextInputEditText>(R.id.rsActualReps)
         input.setText(value)
+        val weight = row.findViewById<TextInputEditText>(R.id.rsAddedLoad)
+        weight.setText(load)
+        watch(weight, row.findViewById(R.id.rsAddedLoadLayout))
         row.findViewById<MaterialButton>(R.id.rsTimeSet).setOnClickListener {
             if (entry.timed) {
                 holdDialog?.dismiss()
@@ -138,9 +158,8 @@ class WorkoutFragment : Fragment(R.layout.fragment_track) {
                 isEnabled = entry.sets.size < 10
                 contentDescription = "Add set to exercise ${index + 1}"
             }
-            entry.card.findViewById<TextInputLayout>(R.id.rsTargetRepsLayout).hint = if (entry.timed) "Target seconds per set" else "Target repetitions per set"
             entry.sets.forEachIndexed { setIndex, row ->
-                row.findViewById<TextInputLayout>(R.id.rsActualRepsLayout).hint = if (entry.timed) "Set ${setIndex + 1} seconds" else "Set ${setIndex + 1} repetitions"
+                row.findViewById<TextInputLayout>(R.id.rsActualRepsLayout).hint = if (entry.timed) "Set ${setIndex + 1} seconds" else if (entry.perLeg) "Set ${setIndex + 1} reps per leg" else "Set ${setIndex + 1} repetitions"
                 row.findViewById<MaterialButton>(R.id.rsTimeSet).apply {
                     visibility = if (entry.timed) View.VISIBLE else View.GONE
                     contentDescription = "Time exercise ${index + 1}, set ${setIndex + 1}"
@@ -198,15 +217,22 @@ class WorkoutFragment : Fragment(R.layout.fragment_track) {
             }
             error.text = nameError.orEmpty()
             error.visibility = if (nameError == null) View.GONE else View.VISIBLE
-            val targetSets = readNumber(card, R.id.rsTargetSets, R.id.rsTargetSetsLayout, 10, "target sets")
             val max = ExerciseUnits.max(name)
             val unit = if (ExerciseUnits.timed(name)) "seconds" else "repetitions"
-            val targetReps = readNumber(card, R.id.rsTargetReps, R.id.rsTargetRepsLayout, max, "target $unit")
             val actual = entry.sets.map { readNumber(it, R.id.rsActualReps, R.id.rsActualRepsLayout, max, "actual $unit") }
-            if (nameError != null || targetSets == null || targetReps == null || actual.any { it == null }) {
+            var invalidLoad = false
+            val loads = entry.sets.map { row ->
+                val raw = row.findViewById<TextInputEditText>(R.id.rsAddedLoad).text.toString().trim()
+                val value = AddedLoad.parse(raw)
+                val bad = raw.isNotEmpty() && value == null
+                row.findViewById<TextInputLayout>(R.id.rsAddedLoadLayout).error = if (bad) "Enter 0–500 kg (up to 2 decimals), or leave blank." else null
+                if (bad) invalidLoad = true
+                value
+            }
+            if (nameError != null || invalidLoad || actual.any { it == null }) {
                 if (firstInvalid == null) firstInvalid = card
             } else {
-                inputs.add(ExerciseInput(name, targetSets, targetReps, actual.filterNotNull()))
+                inputs.add(ExerciseInput(name, null, null, actual.filterNotNull(), loads))
             }
         }
         if (firstInvalid != null) {
@@ -224,12 +250,7 @@ class WorkoutFragment : Fragment(R.layout.fragment_track) {
         showReport(result)
     }
 
-    private fun percent(value: Double): String = String.format(Locale.US, "%.1f%%", value)
-
     private fun showReport(result: WorkoutResult) {
-        report.findViewById<TextView>(R.id.rsCompletion).text = percent(result.completion)
-        report.findViewById<TextView>(R.id.rsStatus).text = result.status
-        report.findViewById<LinearProgressIndicator>(R.id.rsGoalProgress).progress = result.completion.coerceIn(0.0, 100.0).toInt()
         report.findViewById<TextView>(R.id.rsSummary).text = result.totalsText()
         report.findViewById<TextView>(R.id.rsBreakdown).text = result.breakdownText()
         ReportSaver.bind(requireContext(), viewLifecycleOwner, ActivityRecord(workout = result),
@@ -250,8 +271,7 @@ class WorkoutFragment : Fragment(R.layout.fragment_track) {
         exercises.forEachIndexed { i, entry ->
             outState.putBundle("rs_exercise_$i", Bundle().apply {
                 putInt("type", entry.card.findViewById<Spinner>(R.id.rsExerciseType).selectedItemPosition)
-                putString("target_sets", entry.card.findViewById<TextInputEditText>(R.id.rsTargetSets).text.toString())
-                putString("target_reps", entry.card.findViewById<TextInputEditText>(R.id.rsTargetReps).text.toString())
+                putStringArrayList("loads", ArrayList(entry.sets.map { it.findViewById<TextInputEditText>(R.id.rsAddedLoad).text.toString() }))
                 putStringArrayList("reps", ArrayList(entry.sets.map { it.findViewById<TextInputEditText>(R.id.rsActualReps).text.toString() }))
             })
         }
@@ -274,6 +294,7 @@ class WorkoutFragment : Fragment(R.layout.fragment_track) {
         restTimer = null
         holdDialog?.dismiss()
         holdDialog = null
+        exercises.forEach { it.previousJob?.cancel() }
         exercises.clear()
         super.onDestroyView()
     }

@@ -141,7 +141,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             parent.addView(row)
         }
         if (summary.exerciseBests.isEmpty()) addRow(bests, "No exercise records yet", "Save a workout to see your personal records.")
-        else summary.exerciseBests.forEach { addRow(bests, it.name, "Best session: ${it.sessionReps} ${it.unit} • Best set: ${it.singleSetReps} ${it.unit}") }
+        else summary.exerciseBests.forEach { addRow(bests, it.name, "Best session: ${it.sessionReps} ${it.unit} • Best set: ${it.singleSetReps} ${it.unit}" + (it.maxLoadCentiKg?.let { load -> " • Heaviest logged: ${AddedLoad.text(load)} kg" } ?: "")) }
         val recentFormat = SimpleDateFormat("d MMM, h:mm a", Locale.ENGLISH)
         if (summary.recent.isEmpty()) addRow(recent, "No activities recorded yet", "Log and save your first activity.")
         else summary.recent.forEach { addRow(recent, it.title, "${recentFormat.format(Date(it.timestamp))}\n${it.summary}") }

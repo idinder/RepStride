@@ -5,7 +5,7 @@ import java.util.Locale
 import java.util.TimeZone
 
 data class DailyActivity(val date: Long, val distanceCentiKm: Int = 0, val repetitions: Int = 0, val holdSeconds: Int = 0)
-data class ExerciseBest(val name: String, val sessionReps: Int, val singleSetReps: Int) { val unit get() = if (ExerciseUnits.timed(name)) "sec" else "reps" }
+data class ExerciseBest(val name: String, val sessionReps: Int, val singleSetReps: Int, val maxLoadCentiKg: Int? = null) { val unit get() = if (ExerciseUnits.timed(name)) "sec" else "reps" }
 data class DashboardSummary(
     val days: List<DailyActivity>, val sessions: Int, val runSessions: Int,
     val workoutSessions: Int, val sets: Int, val durationSeconds: Int,
@@ -43,7 +43,8 @@ object DashboardCalculator {
         val bests = ordered.flatMap { it.workout?.exercises.orEmpty() }
             .groupBy { it.input.name.trim().lowercase(Locale.ROOT) }
             .values.map { entries -> ExerciseBest(entries.first().input.name,
-                entries.maxOf { it.actual }, entries.maxOf { it.input.actualReps.maxOrNull() ?: 0 }) }
+                entries.maxOf { it.actual }, entries.maxOf { (it.input.actualReps.maxOrNull() ?: 0) * if (it.input.perLeg) 2 else 1 },
+                entries.flatMap { it.input.loadsCentiKg }.filterNotNull().maxOrNull()) }
             .sortedBy { it.name.lowercase(Locale.ROOT) }
         return DashboardSummary(days, week.size, week.count { it.isRun }, week.count { !it.isRun },
             week.sumOf { it.workout?.sets ?: 0 }, week.sumOf { it.run?.durationSeconds ?: 0 },

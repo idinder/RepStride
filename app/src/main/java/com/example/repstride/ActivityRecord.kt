@@ -15,15 +15,13 @@ data class ActivityRecord(
     init { require((workout == null) != (run == null)); require(id.isNotBlank() && timestamp > 0) }
     val isRun: Boolean get() = run != null
     val title: String get() = run?.input?.type ?: "Calisthenics workout"
-    val summary: String get() = run?.let { "${decimal(it.distanceKm)} km • ${RunningCalculator.paceText(it.paceSeconds)} min/km" }
+    val summary: String get() = run?.let { "${decimal(it.distanceKm)} km • ${RunningCalculator.paceText(it.paceSeconds)} min/km" + (it.input.avgHr?.let { hr -> " • $hr bpm avg" } ?: "") }
         ?: workout!!.let { "${it.exercises.size} exercise(s) • ${it.sets} sets" + (if (it.hasReps) " • ${it.actual} reps" else "") + (if (it.hasHolds) " • ${it.holdSeconds} sec holds" else "") }
     fun details(): String = run?.let {
         "Distance: ${decimal(it.distanceKm)} km\nDuration: ${it.input.minutes}m ${it.input.seconds}s\n" +
-        "Average pace: ${RunningCalculator.paceText(it.paceSeconds)} min/km\nAverage speed: ${decimal(it.speedKmh)} km/h\n" +
-        "Target: ${decimal(it.targetKm)} km\nRemaining: ${decimal(it.remainingKm)} km\n" +
-        "Goal completion: ${percent(it.completion)}\n${it.status}"
+        "Average pace: ${RunningCalculator.paceText(it.paceSeconds)} min/km\nAverage speed: ${decimal(it.speedKmh)} km/h" + it.effortText()
     } ?: workout!!.let { w ->
-        "${w.totalsText()}\nGoal completion: ${percent(w.completion)}\n${w.status}\n\n${w.breakdownText()}"
+        "${w.totalsText()}\n\n${w.breakdownText()}"
     }
     companion object {
         fun decimal(v: Double) = String.format(Locale.US, "%.2f", v)
@@ -39,16 +37,18 @@ object ActivityComparison {
             val before = previous.firstNotNullOfOrNull { it.run?.takeIf { r -> r.input.type == now.input.type } }
                 ?: return "First saved ${now.input.type.lowercase()} record."
             val delta = (before.paceSeconds - now.paceSeconds).roundToInt()
-            return if (delta == 0) "Recorded pace unchanged (to the nearest second)."
+            val pace = if (delta == 0) "Recorded pace unchanged (to the nearest second)."
             else "Recorded pace: ${RunningCalculator.paceText(abs(delta).toDouble())} min/km ${if (delta > 0) "faster" else "slower"} than previous ${now.input.type.lowercase()}."
+            return "Previous: ${ActivityRecord.decimal(before.distanceKm)} km • ${before.input.minutes}m ${before.input.seconds}s" + before.effortText() + "\n$pace"
         }
         return current.workout!!.exercises.joinToString("\n") { now ->
             val before = previous.firstNotNullOfOrNull { record -> record.workout?.exercises?.firstOrNull { it.input.name.equals(now.input.name, ignoreCase = true) } }
             if (before == null) "${now.input.name}: first saved record."
             else {
                 val delta = now.actual - before.actual
-                if (delta == 0) "${now.input.name}: same ${if (now.input.timed) "hold duration" else "repetitions"} as previous record."
+                val comparison = if (delta == 0) "${now.input.name}: same ${if (now.input.timed) "hold duration" else "repetitions"} as previous record."
                 else "${now.input.name}: ${ActivityRecord.percent(abs(delta) * 100.0 / before.actual)} ${if (delta > 0) "more" else "fewer"} ${if (now.input.timed) "hold seconds" else "repetitions"} than previous record."
+                "${now.input.name} — previous: ${before.input.setsText()}\n$comparison"
             }
         }
     }

@@ -1,10 +1,13 @@
-<?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
- <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:baselineAligned="false">
- <com.google.android.material.textfield.TextInputLayout android:id="@+id/rsActualRepsLayout" style="@style/Widget.Material3.TextInputLayout.OutlinedBox" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:hint="Set repetitions">
- <com.google.android.material.textfield.TextInputEditText android:id="@+id/rsActualReps" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" android:maxLength="4" android:singleLine="true" />
- </com.google.android.material.textfield.TextInputLayout>
- <com.google.android.material.button.MaterialButton android:id="@+id/rsRemoveSet" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minHeight="48dp" android:text="Remove" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_marginStart="8dp" />
- </LinearLayout>
- <com.google.android.material.button.MaterialButton android:id="@+id/rsTimeSet" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="Time this set" android:visibility="gone" />
- </LinearLayout>
+<?xml version='1.0' encoding='utf-8'?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:baselineAligned="false">
+        <com.google.android.material.textfield.TextInputLayout android:id="@+id/rsActualRepsLayout" style="@style/Widget.Material3.TextInputLayout.OutlinedBox" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:hint="Set repetitions">
+            <com.google.android.material.textfield.TextInputEditText android:id="@+id/rsActualReps" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" android:maxLength="4" android:singleLine="true" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <com.google.android.material.button.MaterialButton android:id="@+id/rsRemoveSet" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minHeight="48dp" android:text="Remove" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_marginStart="8dp" />
+    </LinearLayout>
+    <com.google.android.material.textfield.TextInputLayout android:id="@+id/rsAddedLoadLayout" style="@style/Widget.Material3.TextInputLayout.OutlinedBox" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:hint="Added weight (kg, optional)">
+        <com.google.android.material.textfield.TextInputEditText android:id="@+id/rsAddedLoad" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="numberDecimal" android:singleLine="true" android:maxLength="8" />
+    </com.google.android.material.textfield.TextInputLayout>
+    <com.google.android.material.button.MaterialButton android:id="@+id/rsTimeSet" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="Time this set" android:visibility="gone" />
+</LinearLayout>

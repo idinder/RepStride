@@ -3,28 +3,13 @@ package com.example.repstride
 /** Builds plain-text reports without account, student, location or device identifiers. */
 object ShareText {
     fun activity(record: ActivityRecord): String = buildString {
-        appendLine("RepStride | ${record.title}")
-        record.run?.let { run ->
-            appendLine("Distance: ${ActivityRecord.decimal(run.distanceKm)} km")
-            appendLine("Duration: ${run.input.minutes}m ${run.input.seconds}s")
-            appendLine("Average pace: ${RunningCalculator.paceText(run.paceSeconds)} min/km")
-            appendLine("Average speed: ${ActivityRecord.decimal(run.speedKmh)} km/h")
-            appendLine("Target: ${ActivityRecord.decimal(run.targetKm)} km")
-            appendLine("Remaining: ${ActivityRecord.decimal(run.remainingKm)} km")
-            appendLine("Goal completion: ${ActivityRecord.percent(run.completion)} — ${run.status}")
-        }
-        record.workout?.let { workout ->
-            appendLine(workout.totalsText())
-            appendLine("Goal completion: ${ActivityRecord.percent(workout.completion)} — ${workout.status}")
-            workout.exercises.forEach { exercise ->
-                appendLine("${exercise.input.name}: ${exercise.actual}/${exercise.target} ${exercise.input.unit} (${exercise.input.actualReps.size} sets)")
-            }
-        }
+        appendLine("RepStrides | ${record.title}")
+        appendLine(record.details())
         append("Train. Track. Progress.")
     }
 
     fun weekly(summary: DashboardSummary, weekLabel: String): String = buildString {
-        appendLine("RepStride | Weekly summary")
+        appendLine("RepStrides | Weekly summary")
         appendLine(weekLabel)
         appendLine("Sessions: ${summary.sessions} (${summary.runSessions} runs, ${summary.workoutSessions} workouts)")
         appendLine("Running distance: ${ActivityRecord.decimal(summary.distanceKm)} km")

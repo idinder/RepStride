@@ -24,7 +24,7 @@ object ReportSaver {
         comparison.text = "Loading previous history…"
         lifecycle.lifecycleScope.launch {
             val result = try {
-                val previous = storage.load()
+                val previous = storage.previousFor(record)
                 withContext(Dispatchers.Default) { ActivityComparison.describe(record, previous) }
             } catch (e: CancellationException) { throw e }
               catch (e: Exception) { "Previous history unavailable. Existing data has not been overwritten." }
