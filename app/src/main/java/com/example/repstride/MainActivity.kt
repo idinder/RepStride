@@ -36,7 +36,30 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         refreshProfile()
         SyncScheduler.activate(applicationContext)
+        handleWidgetIntent()
     }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) handleWidgetIntent()
+    }
+
+    private fun handleWidgetIntent() {
+        if (supportFragmentManager.isStateSaved) return
+        when (intent?.action) {
+            WidgetRefresh.OPEN_WEEK -> {
+                intent.action = null
+                val week = WidgetData.week()
+                openWeekHistory(week.from, week.until - 1)
+            }
+            WidgetRefresh.OPEN_RECENT -> {
+                intent.action = null
+                navigateTo(R.id.nav_history, Bundle())
+            }
+        }
+    }
+
     private fun refreshProfile() {
         val current = ActiveProfile.key()
         if (current == shownOwner || supportFragmentManager.isStateSaved) return

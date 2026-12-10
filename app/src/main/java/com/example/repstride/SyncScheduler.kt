@@ -23,6 +23,7 @@ object SyncScheduler {
     @Synchronized fun activate(context: Context) {
         val app = context.applicationContext
         val owner = ActiveProfile.key()
+        WidgetRefresh.request(app)
         try {
             val wm = WorkManager.getInstance(app)
             if (configuredOwner != owner) {

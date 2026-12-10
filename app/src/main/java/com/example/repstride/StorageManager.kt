@@ -38,7 +38,7 @@ class StorageManager(context: Context, val owner: String = ActiveProfile.key()) 
         ActiveProfile.requireCurrent(owner)
         // Preserve original save-time semantics; duplicates retain the first saved timestamp.
         cloudLocal.save(record.copy(timestamp = System.currentTimeMillis())).also {
-            if (it) SyncScheduler.request(app, owner)
+            if (it) { SyncScheduler.request(app, owner); WidgetRefresh.request(app) }
         }
     }
 
@@ -48,11 +48,12 @@ class StorageManager(context: Context, val owner: String = ActiveProfile.key()) 
         ActiveProfile.requireCurrent(owner)
         cloudLocal.delete(id)
         SyncScheduler.request(app, owner)
+        WidgetRefresh.request(app)
         true // An already absent ID is also a successful deletion.
     }
 
     suspend fun copyGuestOnce(): LegacyHistoryMigration.ImportResult = withContext(Dispatchers.IO) {
         ActiveProfile.requireCurrent(owner)
-        migration.copyGuestOnce(owner).also { if (it.inserted > 0) SyncScheduler.request(app, owner) }
+        migration.copyGuestOnce(owner).also { if (it.inserted > 0) { SyncScheduler.request(app, owner); WidgetRefresh.request(app) } }
     }
 }

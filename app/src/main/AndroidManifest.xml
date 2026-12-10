@@ -25,6 +25,35 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <receiver
+            android:name="com.example.repstride.ThisWeekWidget"
+            android:exported="false"
+            android:label="RepStrides · This Week">
+
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/rs_widget_week_info" />
+
+        </receiver>
+
+        <receiver
+            android:name="com.example.repstride.RecentActivitiesWidget"
+            android:exported="false"
+            android:label="RepStrides · Recent Activities">
+
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/rs_widget_recent_info" />
+
+        </receiver>
     </application>
 
 </manifest>

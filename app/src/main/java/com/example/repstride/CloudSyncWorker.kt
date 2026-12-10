@@ -47,6 +47,8 @@ class CloudSyncWorker(context: Context, params: WorkerParameters) : CoroutineWor
                     else -> if (retry) "Temporary sync failure. Will retry online." else "Sync incomplete. Check configuration or retry manually."
                 }
                 failure(journal, owner, message, retry)
+            } finally {
+                WidgetRefresh.request(applicationContext)
             }
         }
     }
