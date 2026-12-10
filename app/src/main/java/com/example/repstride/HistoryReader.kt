@@ -61,6 +61,27 @@ class HistoryReader(private val db: RepStrideDatabase, private val owner: String
         return HistoryPage(visible, if (ordered.size > limit) sort.key(visible.last()) else null, dao.count(owner))
     }
 
+    /** One consistent local snapshot; only bounded batches and summary state are retained. */
+    suspend fun dashboard(now: Long, zone: java.util.TimeZone, weeklyOnly: Boolean = false): DashboardSummary = withContext(Dispatchers.IO) {
+        db.withTransaction {
+            val accumulator = DashboardAccumulator(now, zone)
+            val range = if (weeklyOnly) WidgetData.week(now, zone) else HistoryRange()
+            var cursor: HistoryCursor? = null
+            while (true) {
+                currentCoroutineContext().ensureActive()
+                val batch = rows(range, cursor)
+                for (row in batch) {
+                    currentCoroutineContext().ensureActive()
+                    accumulator.accept(CloudLocalStore.decode(row))
+                }
+                if (batch.size < batchSize) break
+                cursor = HistoryCursor(batch.last().savedAt, batch.last().recordId)
+            }
+            val summary = accumulator.finish()
+            if (weeklyOnly) summary.copy(recent = dao.page(owner, 3, 0).map { CloudLocalStore.decode(it) }) else summary
+        }
+    }
+
     /** Consistent local snapshot; keyset batches avoid loading lifetime JSON into memory. */
     suspend fun runningProgress(range: HistoryRange, now: Long, zone: java.util.TimeZone, type: String?, group: IntervalGroup?): RunningProgressSnapshot = withContext(Dispatchers.IO) {
         db.withTransaction {

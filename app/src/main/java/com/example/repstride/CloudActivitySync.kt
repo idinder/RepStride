@@ -27,7 +27,7 @@ class CloudActivitySync(context: Context) {
             require(owner.startsWith("uid:") && owner.length > 4)
             ActiveProfile.requireCurrent(owner)
             // Complete the local legacy migration before considering cloud records.
-            StorageManager(app, owner).load()
+            StorageManager(app, owner).prepareHistory()
             val local = CloudLocalStore(RepStrideDatabase.get(app), owner)
             val firestore = FirebaseFirestore.getInstance()
             val collection = firestore.collection("users").document(owner.removePrefix("uid:")).collection("activities")

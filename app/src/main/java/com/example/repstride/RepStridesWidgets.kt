@@ -12,7 +12,6 @@ import android.util.SizeF
 import android.util.Log
 import android.view.View
 import android.widget.RemoteViews
-import androidx.room.withTransaction
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
@@ -174,23 +173,9 @@ class WidgetRefreshWorker(context: Context, params: WorkerParameters) : Coroutin
             }.migrate()
             val now = System.currentTimeMillis()
             val zone = java.util.TimeZone.getDefault()
-            val range = WidgetData.week(now, zone)
-            val (week, recent) = db.withTransaction {
-                val dao = db.activities()
-                val records = mutableListOf<ActivityRecord>()
-                var batch = dao.historyFirst(owner, range.from, range.until, 100)
-                while (batch.isNotEmpty()) {
-                    currentCoroutineContext().ensureActive()
-                    records.addAll(batch.map { CloudLocalStore.decode(it) })
-                    if (batch.size < 100) break
-                    val last = batch.last()
-                    batch = dao.historyAfter(owner, range.from, range.until, last.savedAt, last.recordId, 100)
-                }
-                records to dao.page(owner, 3, 0).map { CloudLocalStore.decode(it) }
-            }
-            val summary = DashboardCalculator.summarize(week, now, zone)
+            val summary = HistoryReader(db, owner).dashboard(now, zone, weeklyOnly = true)
             currentCoroutineContext().ensureActive()
-            WidgetRefresh.publish(app, owner, summary, recent)
+            WidgetRefresh.publish(app, owner, summary, summary.recent)
             Result.success()
         } catch (e: CancellationException) {
             throw e

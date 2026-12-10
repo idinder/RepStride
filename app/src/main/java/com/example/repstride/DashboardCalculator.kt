@@ -10,7 +10,8 @@ data class DashboardSummary(
     val days: List<DailyActivity>, val sessions: Int, val runSessions: Int,
     val workoutSessions: Int, val sets: Int, val durationSeconds: Int,
     val longestRun: ActivityRecord?, val fastestRun: ActivityRecord?,
-    val exerciseBests: List<ExerciseBest>, val recent: List<ActivityRecord>
+    val exerciseBests: List<ExerciseBest>, val recent: List<ActivityRecord>,
+    val hybrid: HybridWeek = HybridWeek()
 ) {
     val distanceCentiKm get() = days.sumOf { it.distanceCentiKm }
     val distanceKm get() = distanceCentiKm / 100.0
@@ -22,33 +23,50 @@ data class DashboardSummary(
 /** Pure Kotlin. Calendar handles local day boundaries, including daylight-saving changes. */
 object DashboardCalculator {
     fun summarize(records: List<ActivityRecord>, now: Long = System.currentTimeMillis(),
-                  zone: TimeZone = TimeZone.getDefault()): DashboardSummary {
-        val monday = Calendar.getInstance(zone).apply {
-            timeInMillis = now
-            set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
-            add(Calendar.DAY_OF_MONTH, -((get(Calendar.DAY_OF_WEEK) + 5) % 7))
+                  zone: TimeZone = TimeZone.getDefault()): DashboardSummary =
+        DashboardAccumulator(now, zone).also { a -> records.sortedByDescending { it.timestamp }.forEach(a::accept) }.finish()
+}
+
+/** Feed newest-first, using the same ordering as Room history. Retains only seven days,
+ * three recent records, two run bests and per-exercise maxima, not lifetime JSON. */
+class DashboardAccumulator(now: Long, zone: TimeZone = TimeZone.getDefault()) {
+    private val range = WidgetData.week(now, zone)
+    private val boundaries = (0..7).map { offset -> Calendar.getInstance(zone).apply {
+        timeInMillis = range.from; add(Calendar.DAY_OF_MONTH, offset)
+    }.timeInMillis }
+    private val days = Array(7) { DailyActivity(boundaries[it]) }
+    private val hybrid = HybridWeekAccumulator(now, boundaries)
+    private var sessions = 0; private var runSessions = 0; private var workoutSessions = 0
+    private var sets = 0; private var duration = 0
+    private var longest: ActivityRecord? = null; private var fastest: ActivityRecord? = null
+    private val bests = linkedMapOf<String, ExerciseBest>()
+    private val recent = mutableListOf<ActivityRecord>()
+
+    fun accept(record: ActivityRecord) {
+        if (recent.size < 3) recent.add(record)
+        val run = record.run
+        val workout = record.workout
+        // Keep the historical dashboard's run/walk personal-best semantics for compatibility.
+        if (run != null) {
+            if (longest == null || run.input.distanceCentiKm > longest!!.run!!.input.distanceCentiKm) longest = record
+            if (fastest == null || run.paceSeconds < fastest!!.run!!.paceSeconds) fastest = record
         }
-        val boundaries = (0..7).map { offset ->
-            (monday.clone() as Calendar).apply { add(Calendar.DAY_OF_MONTH, offset) }.timeInMillis
+        workout?.exercises?.forEach { e ->
+            val key = e.input.name.trim().lowercase(Locale.ROOT)
+            val prior = bests[key]
+            val single = (e.input.actualReps.maxOrNull() ?: 0) * if (e.input.perLeg) 2 else 1
+            val load = listOfNotNull(prior?.maxLoadCentiKg, e.input.loadsCentiKg.filterNotNull().maxOrNull()).maxOrNull()
+            bests[key] = ExerciseBest(prior?.name ?: e.input.name, maxOf(prior?.sessionReps ?: 0, e.actual), maxOf(prior?.singleSetReps ?: 0, single), load)
         }
-        val ordered = records.sortedByDescending { it.timestamp }
-        val week = ordered.filter { it.timestamp >= boundaries.first() && it.timestamp < boundaries.last() }
-        val days = (0..6).map { index ->
-            val daily = week.filter { it.timestamp >= boundaries[index] && it.timestamp < boundaries[index + 1] }
-            DailyActivity(boundaries[index], daily.sumOf { it.run?.input?.distanceCentiKm ?: 0 },
-                daily.sumOf { it.workout?.actual ?: 0 }, daily.sumOf { it.workout?.holdSeconds ?: 0 })
-        }
-        val runs = ordered.filter { it.isRun }
-        val bests = ordered.flatMap { it.workout?.exercises.orEmpty() }
-            .groupBy { it.input.name.trim().lowercase(Locale.ROOT) }
-            .values.map { entries -> ExerciseBest(entries.first().input.name,
-                entries.maxOf { it.actual }, entries.maxOf { (it.input.actualReps.maxOrNull() ?: 0) * if (it.input.perLeg) 2 else 1 },
-                entries.flatMap { it.input.loadsCentiKg }.filterNotNull().maxOrNull()) }
-            .sortedBy { it.name.lowercase(Locale.ROOT) }
-        return DashboardSummary(days, week.size, week.count { it.isRun }, week.count { !it.isRun },
-            week.sumOf { it.workout?.sets ?: 0 }, week.sumOf { it.run?.durationSeconds ?: 0 },
-            runs.maxByOrNull { it.run!!.input.distanceCentiKm }, runs.minByOrNull { it.run!!.paceSeconds },
-            bests, ordered.take(3))
+        if (record.timestamp !in range.from until range.until) return
+        val index = (0..6).first { record.timestamp < boundaries[it + 1] }
+        val old = days[index]
+        days[index] = old.copy(distanceCentiKm = old.distanceCentiKm + (run?.input?.distanceCentiKm ?: 0),
+            repetitions = old.repetitions + (workout?.actual ?: 0), holdSeconds = old.holdSeconds + (workout?.holdSeconds ?: 0))
+        sessions++
+        if (run != null) { runSessions++; duration += run.durationSeconds } else { workoutSessions++; sets += workout?.sets ?: 0 }
+        hybrid.accept(record, index)
     }
+    fun finish() = DashboardSummary(days.toList(), sessions, runSessions, workoutSessions, sets, duration,
+        longest, fastest, bests.values.sortedBy { it.name.lowercase(Locale.ROOT) }, recent.toList(), hybrid.finish())
 }

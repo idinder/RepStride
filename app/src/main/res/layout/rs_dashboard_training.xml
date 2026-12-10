@@ -6,10 +6,21 @@
       <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/rsWeeklySets" android:textSize="20sp" android:textColor="@color/rs_text" android:layout_marginTop="0dp" android:textStyle="bold" />
       <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Total hold time" android:textSize="14sp" android:textColor="@color/rs_muted" android:layout_marginTop="12dp" />
       <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/rsWeeklyHolds" android:textSize="20sp" android:textColor="@color/rs_text" android:layout_marginTop="0dp" android:textStyle="bold" />
-      <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Distance-weighted average pace" android:textSize="14sp" android:textColor="@color/rs_muted" android:layout_marginTop="12dp" />
+      <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Running-only average pace" android:textSize="14sp" android:textColor="@color/rs_muted" android:layout_marginTop="12dp" />
       <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/rsWeeklyPace" android:textSize="20sp" android:textColor="@color/rs_text" android:layout_marginTop="0dp" android:textStyle="bold" />
-      <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Total running time" android:textSize="14sp" android:textColor="@color/rs_muted" android:layout_marginTop="12dp" />
+      <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Running-only duration" android:textSize="14sp" android:textColor="@color/rs_muted" android:layout_marginTop="12dp" />
       <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/rsWeeklyDuration" android:textSize="20sp" android:textColor="@color/rs_text" android:layout_marginTop="0dp" android:textStyle="bold" />
+      <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Sessions by activity" android:textSize="14sp" android:textColor="@color/rs_muted" android:layout_marginTop="12dp" />
+      <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/rsHybridSessions" android:textSize="18sp" android:textColor="@color/rs_text" android:textStyle="bold" />
+      <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Running-only distance" android:textSize="14sp" android:textColor="@color/rs_muted" android:layout_marginTop="12dp" />
+      <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/rsHybridDistance" android:textSize="18sp" android:textColor="@color/rs_text" android:textStyle="bold" />
+      <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Running training load (sRPE)" android:textSize="14sp" android:textColor="@color/rs_muted" android:layout_marginTop="12dp" />
+      <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/rsHybridLoad" android:textSize="18sp" android:textColor="@color/rs_text" android:textStyle="bold" />
+      <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Hard-phase duration (intervals / tempo)" android:textSize="14sp" android:textColor="@color/rs_muted" android:layout_marginTop="12dp" />
+      <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/rsHybridHardTime" android:textSize="18sp" android:textColor="@color/rs_text" android:textStyle="bold" />
+      <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Days this week through today" android:textSize="14sp" android:textColor="@color/rs_muted" android:layout_marginTop="12dp" />
+      <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/rsHybridDays" android:textSize="18sp" android:textColor="@color/rs_text" android:textStyle="bold" />
+      <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="Walking stays in the Home and widget distance totals. Training load and running pace exclude walking. Days without a log do not prove rest." android:textSize="12sp" android:textColor="@color/rs_muted" />
     </LinearLayout>
   </com.google.android.material.card.MaterialCardView>
 </ScrollView>

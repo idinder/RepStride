@@ -14,18 +14,12 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import com.google.android.material.button.MaterialButton
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import android.text.SpannableString
-import android.text.Spanned
-import android.text.style.ForegroundColorSpan
-import androidx.core.content.ContextCompat
 
 class HomeFragment : Fragment(R.layout.fragment_home) {
     private var refreshJob: Job? = null
@@ -40,23 +34,16 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     private var detailOwner: String? = null
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        val homeTitle = view.findViewById<TextView>(R.id.txtHomeTitle)
-
-        val title = SpannableString(homeTitle.text.toString())
-
-        val green = ContextCompat.getColor(
-            requireContext(),
-            R.color.rs_primary
-        )
-
-        title.setSpan(
-            ForegroundColorSpan(green),
-            3,
-            title.length,
-            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-        )
-
-        homeTitle.text = title
+        // Preserve the manually customised Rep/Stride title if the optional ID exists.
+        val titleId = resources.getIdentifier("txtHomeTitle", "id", requireContext().packageName)
+        if (titleId != 0) view.findViewById<TextView>(titleId)?.let { titleView ->
+            val title = android.text.SpannableString(titleView.text.toString())
+            if (title.length > 3 && title.startsWith("Rep")) {
+                title.setSpan(android.text.style.ForegroundColorSpan(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.rs_primary)),
+                    3, title.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                titleView.text = title
+            }
+        }
         val profile = ActiveProfile.key()
         val dao = RepStrideDatabase.get(requireContext()).activities()
         viewLifecycleOwner.lifecycleScope.launch {
@@ -156,8 +143,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             error.visibility = View.VISIBLE
             error.text = "Loading ${ActiveProfile.label(storage.owner)} history…"
             val summary = try {
-                val records = storage.load()
-                withContext(Dispatchers.Default) { DashboardCalculator.summarize(records) }
+                storage.dashboard()
             } catch (e: CancellationException) { throw e }
               catch (e: Exception) {
                 closePanel()
@@ -182,7 +168,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         val weekLabel = "${rangeFormat.format(Date(summary.days.first().date))} – ${rangeFormat.format(Date(summary.days.last().date))}"
         text(R.id.rsWeekRange, weekLabel)
         text(R.id.txtWeeklySessions, "${summary.sessions} ${if (summary.sessions == 1) "session" else "sessions"}")
-        text(R.id.rsSessionBreakdown, "${summary.runSessions} runs • ${summary.workoutSessions} workouts")
+        text(R.id.rsSessionBreakdown, "${summary.runSessions} runs/walks • ${summary.workoutSessions} workouts")
         text(R.id.txtWeeklyDistance, ActivityRecord.decimal(summary.distanceKm))
         text(R.id.txtWeeklyReps, summary.repetitions.toString())
         root.findViewById<View>(R.id.rsDashboardWeekCard).apply {
@@ -194,7 +180,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             }
         }
         root.findViewById<View>(R.id.rsDashboardRunningCard).contentDescription =
-            "Running, ${ActivityRecord.decimal(summary.distanceKm)} kilometres this week. Open running tracker."
+            "Running and walking, ${ActivityRecord.decimal(summary.distanceKm)} kilometres this week. Open running tracker."
         root.findViewById<View>(R.id.rsDashboardWorkoutCard).contentDescription =
             "Calisthenics, ${summary.repetitions} repetitions this week. Open calisthenics tracker."
         root.findViewById<MaterialButton>(R.id.rsBtnTrainingDetails).setOnClickListener {
@@ -248,9 +234,19 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         fun text(id: Int, value: String) { root.findViewById<TextView>(id).text = value }
         text(R.id.rsWeeklySets, "${summary.sets} sets")
         text(R.id.rsWeeklyHolds, "${summary.holdSeconds / 60}m ${summary.holdSeconds % 60}s")
-        text(R.id.rsWeeklyPace, summary.averagePaceSeconds?.let { "${RunningCalculator.paceText(it)} min/km" } ?: "—")
-        val minutes = summary.durationSeconds / 60
-        text(R.id.rsWeeklyDuration, "${minutes / 60}h ${minutes % 60}m ${summary.durationSeconds % 60}s")
+        val h = summary.hybrid
+        text(R.id.rsWeeklyPace, h.runningPace?.let { "${RunningCalculator.paceText(it)} min/km" } ?: "—")
+        text(R.id.rsWeeklyDuration, ProgressFormat.duration(h.runningSeconds))
+        text(R.id.rsHybridSessions, "${h.strengthSessions} strength • ${h.runningSessions} runs • ${h.walkingSessions} walks")
+        text(R.id.rsHybridDistance, "${ActivityRecord.decimal(h.runningKm)} km")
+        text(R.id.rsHybridLoad, h.runningLoad?.let { String.format(Locale.US, "%.1f AU • %d/%d runs with RPE", it, h.loadSessions, h.runningSessions) } ?: "Not recorded")
+        val hard = h.hardSeconds?.let { ProgressFormat.duration(kotlin.math.round(it).toLong()) } ?: "Not recorded"
+        val coverage = if (h.hardSessions == 0) "No interval, tempo or hard-run sessions" else
+            "${h.hardKnownSessions}/${h.hardSessions} sessions with hard-phase data" +
+            (if (h.hardEstimatedSessions > 0) " • ${h.hardEstimatedSessions} estimated" else "") +
+            (if (h.hardPartialSessions > 0) " • ${h.hardPartialSessions} partial" else "")
+        text(R.id.rsHybridHardTime, "$hard\n$coverage")
+        text(R.id.rsHybridDays, "${h.activeDays} active • ${h.daysWithoutLoggedActivity} without logged activity")
     }
 
     private fun renderChart(root: View, summary: DashboardSummary) {

@@ -14,6 +14,18 @@ class StorageManager(context: Context, val owner: String = ActiveProfile.key()) 
         app.getSharedPreferences("repstride_history", Context.MODE_PRIVATE).getString("records_v1", null)
     }
 
+    /** Migrate without materializing all records (cloud sync and dashboard only need preparation). */
+    suspend fun prepareHistory() = withContext(Dispatchers.IO) {
+        ActiveProfile.requireCurrent(owner)
+        migration.migrate()
+        ActiveProfile.requireCurrent(owner)
+    }
+
+    suspend fun dashboard(now: Long = System.currentTimeMillis(), zone: java.util.TimeZone = java.util.TimeZone.getDefault()): DashboardSummary = withContext(Dispatchers.IO) {
+        prepareHistory()
+        HistoryReader(db, owner).dashboard(now, zone).also { ActiveProfile.requireCurrent(owner) }
+    }
+
     suspend fun load(): List<ActivityRecord> = withContext(Dispatchers.IO) {
         ActiveProfile.requireCurrent(owner)
         migration.migrate()
