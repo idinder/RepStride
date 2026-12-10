@@ -18,6 +18,9 @@ class RestTimerController(private val root: View, state: Bundle?) {
     private val status = root.findViewById<TextView>(R.id.rsRestStatus)
     private val start = root.findViewById<MaterialButton>(R.id.rsRestStart)
     private val reset = root.findViewById<MaterialButton>(R.id.rsRestReset)
+    private val toggle = root.findViewById<MaterialButton>(R.id.rsRestToggle)
+    private val panel = root.findViewById<View>(R.id.rsRestPanel)
+    private var expanded = state?.getBoolean("expanded") ?: false
     private val handler = Handler(Looper.getMainLooper())
     private var timer = state?.let {
         val duration = it.getLong("duration", 60000L).coerceIn(5000L, 600000L)
@@ -32,6 +35,12 @@ class RestTimerController(private val root: View, state: Bundle?) {
     private fun now() = SystemClock.elapsedRealtime()
     init {
         input.setText(state?.getString("input") ?: (timer.durationMs / 1000).toString())
+        toggle.setOnClickListener {
+            expanded = !expanded
+            updateExpansion()
+            render()
+        }
+        updateExpansion()
         start.setOnClickListener {
             val time = now()
             if (timer.running(time)) timer.pause(time)
@@ -53,6 +62,10 @@ class RestTimerController(private val root: View, state: Bundle?) {
         }
         render()
     }
+    private fun updateExpansion() {
+        panel.visibility = if (expanded) View.VISIBLE else View.GONE
+        toggle.setIconResource(if (expanded) R.drawable.rs_ic_expand_less else R.drawable.rs_ic_expand_more)
+    }
     private fun render() {
         val time = now()
         val running = timer.running(time)
@@ -60,6 +73,9 @@ class RestTimerController(private val root: View, state: Bundle?) {
         val finished = hasStarted && remaining == 0L
         val seconds = timer.displaySeconds(time)
         display.text = String.format(Locale.ENGLISH, "%02d:%02d", seconds / 60, seconds % 60)
+        val header = if (hasStarted) "Rest timer · ${display.text}" else "Rest timer"
+        if (toggle.text.toString() != header) toggle.text = header
+        toggle.contentDescription = "$header, ${if (expanded) "collapse" else "expand"} rest timer"
         start.text = when { running -> "Pause"; finished -> "Start again"; hasStarted -> "Resume"; else -> "Start" }
         val message = when { running -> "Rest timer running"; finished -> "Rest complete"; hasStarted -> "Paused"; else -> "Ready" }
         if (status.text.toString() != message) status.text = message
@@ -72,5 +88,6 @@ class RestTimerController(private val root: View, state: Bundle?) {
         putLong("duration", timer.durationMs); putLong("left", timer.remaining(now()))
         putLong("deadline", timer.deadline() ?: -1L); putBoolean("started", hasStarted)
         putString("input", input.text?.toString().orEmpty())
+        putBoolean("expanded", expanded)
     }
 }

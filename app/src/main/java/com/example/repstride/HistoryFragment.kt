@@ -1,6 +1,12 @@
 package com.example.repstride
 
+import android.animation.ValueAnimator
 import android.app.DatePickerDialog
+import android.widget.ScrollView
+import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
+import androidx.core.view.doOnPreDraw
+import com.google.android.material.card.MaterialCardView
 import android.os.Bundle
 import android.view.View
 import android.widget.ArrayAdapter
@@ -33,6 +39,11 @@ class HistoryFragment : Fragment(R.layout.fragment_history) {
     private val cursors = mutableListOf<HistoryCursor?>(null)
     private var next: HistoryCursor? = null
     private lateinit var storage: StorageManager
+    private var filtersExpanded = false
+    private var pendingRecordId: String? = null
+    private var focusAnimator: ValueAnimator? = null
+    private var focusedCard: MaterialCardView? = null
+    private var originalCardColor: android.content.res.ColorStateList? = null
 
     companion object {
         private const val ARG_WEEK_FIRST = "rs_week_first"
@@ -40,6 +51,15 @@ class HistoryFragment : Fragment(R.layout.fragment_history) {
         private const val STATE_FROM = "rs_history_applied_from"
         private const val STATE_UNTIL = "rs_history_applied_until"
         private const val STATE_FILTER = "rs_history_applied_filter"
+        private const val ARG_RECORD_ID = "rs_history_record_id"
+        private const val ARG_RECORD_OWNER = "rs_history_record_owner"
+        private const val STATE_PENDING_ID = "rs_history_pending_id"
+        private const val STATE_EXPANDED = "rs_history_filters_expanded"
+
+        fun activityArguments(recordId: String, owner: String): Bundle = Bundle().apply {
+            putString(ARG_RECORD_ID, recordId)
+            putString(ARG_RECORD_OWNER, owner)
+        }
 
         fun weekArguments(firstDay: Long, lastDay: Long): Bundle = Bundle().apply {
             putLong(ARG_WEEK_FIRST, firstDay)
@@ -63,6 +83,11 @@ class HistoryFragment : Fragment(R.layout.fragment_history) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         storage = StorageManager(requireContext())
+        pendingRecordId = if (arguments?.getString(ARG_RECORD_OWNER) == storage.owner) {
+            if (savedInstanceState == null) arguments?.getString(ARG_RECORD_ID)
+            else savedInstanceState.getString(STATE_PENDING_ID)
+        } else null
+        filtersExpanded = savedInstanceState?.getBoolean(STATE_EXPANDED) ?: false
         range = initialRange(savedInstanceState)
         start = if (range.from == 0L) null else dayAt(range.from)
         end = if (range.until == Long.MAX_VALUE) null else dayAt(range.until - 1L)
@@ -70,11 +95,15 @@ class HistoryFragment : Fragment(R.layout.fragment_history) {
             ?: HistoryFilter.all.first()
         cursors.clear(); cursors.add(null)
         val spinner = view.findViewById<Spinner>(R.id.rsHistoryFilter)
-        spinner.adapter = ArrayAdapter(requireContext(), android.R.layout.simple_spinner_item,
+        spinner.adapter = ArrayAdapter(requireContext(), R.layout.rs_spinner_selected,
             HistoryFilter.all.map { it.label }).apply { setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
         // Restore the applied filter ourselves so the spinner and SQL range agree.
         spinner.isSaveEnabled = false
         spinner.setSelection(HistoryFilter.all.indexOf(filter))
+        view.findViewById<MaterialButton>(R.id.rsHistoryFilterToggle).setOnClickListener {
+            setFiltersExpanded(view, !filtersExpanded)
+        }
+        setFiltersExpanded(view, filtersExpanded)
         view.findViewById<MaterialButton>(R.id.rsHistoryFrom).setOnClickListener { chooseDate(view, true) }
         view.findViewById<MaterialButton>(R.id.rsHistoryTo).setOnClickListener { chooseDate(view, false) }
         view.findViewById<MaterialButton>(R.id.rsHistoryLast7).setOnClickListener { recent(view, 7) }
@@ -84,10 +113,10 @@ class HistoryFragment : Fragment(R.layout.fragment_history) {
             start = null; end = null; spinner.setSelection(0); updateDates(view); apply(view)
         }
         view.findViewById<MaterialButton>(R.id.rsHistoryPrev).setOnClickListener {
-            if (cursors.size > 1) { cursors.removeAt(cursors.lastIndex); render(view) }
+            if (cursors.size > 1) { pendingRecordId = null; cursors.removeAt(cursors.lastIndex); render(view) }
         }
         view.findViewById<MaterialButton>(R.id.rsHistoryNext).setOnClickListener {
-            next?.let { cursors.add(it); render(view) }
+            next?.let { pendingRecordId = null; cursors.add(it); render(view) }
         }
         updateDates(view)
         val dao = RepStrideDatabase.get(requireContext()).activities()
@@ -110,6 +139,8 @@ class HistoryFragment : Fragment(R.layout.fragment_history) {
         outState.putLong(STATE_FROM, range.from)
         outState.putLong(STATE_UNTIL, range.until)
         outState.putString(STATE_FILTER, filter.label)
+        outState.putString(STATE_PENDING_ID, pendingRecordId)
+        outState.putBoolean(STATE_EXPANDED, filtersExpanded)
     }
 
     override fun onResume() {
@@ -119,6 +150,7 @@ class HistoryFragment : Fragment(R.layout.fragment_history) {
 
     override fun onDestroyView() {
         renderJob?.cancel(); detailJob?.cancel()
+        clearHighlight()
         activeDialog?.dismiss(); activeDialog = null
         picker?.dismiss(); picker = null
         super.onDestroyView()
@@ -130,6 +162,15 @@ class HistoryFragment : Fragment(R.layout.fragment_history) {
     private fun dateLabel(day: HistoryDay?): String = day?.let {
         DateFormat.getDateInstance(DateFormat.MEDIUM).format(it.calendar().time)
     } ?: "Any date"
+
+    private fun setFiltersExpanded(root: View, expanded: Boolean) {
+        filtersExpanded = expanded
+        root.findViewById<View>(R.id.rsHistoryFilterPanel).visibility = if (expanded) View.VISIBLE else View.GONE
+        root.findViewById<MaterialButton>(R.id.rsHistoryFilterToggle).apply {
+            text = if (expanded) "Hide filters" else "Show filters"
+            setIconResource(if (expanded) R.drawable.rs_ic_expand_less else R.drawable.rs_ic_expand_more)
+        }
+    }
 
     private fun updateDates(root: View) {
         root.findViewById<MaterialButton>(R.id.rsHistoryFrom).text = "From: ${dateLabel(start)}"
@@ -165,6 +206,8 @@ class HistoryFragment : Fragment(R.layout.fragment_history) {
         error.visibility = View.GONE
         range = newRange
         filter = HistoryFilter.all.getOrElse(root.findViewById<Spinner>(R.id.rsHistoryFilter).selectedItemPosition) { HistoryFilter.all.first() }
+        pendingRecordId = null
+        setFiltersExpanded(root, false)
         resetPage(root)
     }
 
@@ -173,6 +216,7 @@ class HistoryFragment : Fragment(R.layout.fragment_history) {
     }
 
     private fun clearRows(root: View) {
+        clearHighlight()
         root.findViewById<LinearLayout>(R.id.rsHistoryList).removeAllViews()
         root.findViewById<MaterialButton>(R.id.rsHistoryPrev).isEnabled = false
         root.findViewById<MaterialButton>(R.id.rsHistoryNext).isEnabled = false
@@ -189,8 +233,17 @@ class HistoryFragment : Fragment(R.layout.fragment_history) {
         if (ActiveProfile.key() != storage.owner) { count.text = "Profile changed. Reopen History."; return }
         count.text = "Loading history…"
         val selected = filter; val selectedRange = range; val cursor = cursors.last()
+        val target = pendingRecordId
         renderJob = viewLifecycleOwner.lifecycleScope.launch {
-            val page = try { storage.historyPage(selected, selectedRange, cursor) }
+            val page = try {
+                if (target != null) {
+                    val located = HistoryLocator.find(target) { after ->
+                        storage.historyPage(HistoryFilter.all.first(), HistoryRange(), after)
+                    }
+                    cursors.clear(); cursors.addAll(located.cursors)
+                    located.page
+                } else storage.historyPage(selected, selectedRange, cursor)
+            }
             catch (e: CancellationException) { throw e }
             catch (_: Exception) {
                 count.text = "History unavailable"
@@ -198,7 +251,14 @@ class HistoryFragment : Fragment(R.layout.fragment_history) {
                 message.visibility = View.VISIBLE
                 return@launch
             }
-            if (ActiveProfile.key() == storage.owner) showRecords(root, page)
+            if (ActiveProfile.key() == storage.owner) {
+                showRecords(root, page)
+                if (target != null && page.records.none { it.id == target }) {
+                    pendingRecordId = null
+                    message.text = "That activity is no longer available. Showing your saved history."
+                    message.visibility = View.VISIBLE
+                }
+            }
         }
     }
 
@@ -248,6 +308,54 @@ class HistoryFragment : Fragment(R.layout.fragment_history) {
                 }
             }
             list.addView(card)
+            if (record.id == pendingRecordId) highlightWhenLaidOut(root, card as MaterialCardView, record)
+        }
+    }
+
+    private fun clearHighlight() {
+        focusAnimator?.cancel(); focusAnimator = null
+        val card = focusedCard
+        val original = originalCardColor
+        if (card != null && original != null) card.setCardBackgroundColor(original)
+        focusedCard = null; originalCardColor = null
+    }
+
+    private fun highlightWhenLaidOut(root: View, card: MaterialCardView, record: ActivityRecord) {
+        // Wait for the new list to be measured; an obsolete render must not scroll a new list.
+        root.doOnPreDraw {
+            if (view !== root || !card.isAttachedToWindow || pendingRecordId != record.id ||
+                ActiveProfile.key() != storage.owner) return@doOnPreDraw
+            val scroll = root as ScrollView
+            val scrollLocation = IntArray(2); val cardLocation = IntArray(2)
+            scroll.getLocationOnScreen(scrollLocation); card.getLocationOnScreen(cardLocation)
+            val inset = (12 * resources.displayMetrics.density).toInt()
+            scroll.scrollTo(0, (scroll.scrollY + cardLocation[1] - scrollLocation[1] - inset).coerceAtLeast(0))
+            clearHighlight()
+            val original = card.cardBackgroundColor
+            focusedCard = card; originalCardColor = original
+            val primary = ContextCompat.getColor(card.context, R.color.rs_primary)
+            val base = original.defaultColor
+            val tinted = ColorUtils.blendARGB(base, primary, 0.20f)
+            card.setCardBackgroundColor(tinted)
+            card.announceForAccessibility("${record.title}, activity located in history")
+            val animator = ValueAnimator.ofArgb(tinted, base).apply {
+                startDelay = 350L
+                duration = 1300L
+                addUpdateListener { card.setCardBackgroundColor(it.animatedValue as Int) }
+                addListener(object : android.animation.AnimatorListenerAdapter() {
+                    private var cancelled = false
+                    override fun onAnimationCancel(animation: android.animation.Animator) { cancelled = true }
+                    override fun onAnimationEnd(animation: android.animation.Animator) {
+                        card.setCardBackgroundColor(original)
+                        if (focusedCard === card) {
+                            if (!cancelled && pendingRecordId == record.id) pendingRecordId = null
+                            focusedCard = null; originalCardColor = null; focusAnimator = null
+                        }
+                    }
+                })
+            }
+            focusAnimator = animator
+            animator.start()
         }
     }
 

@@ -90,6 +90,11 @@ class MainActivity : AppCompatActivity() {
         navigateTo(R.id.nav_history, HistoryFragment.weekArguments(firstDay, lastDay))
     }
 
+    fun openActivityHistory(recordId: String, owner: String) {
+        if (ActiveProfile.key() != owner) return
+        navigateTo(R.id.nav_history, HistoryFragment.activityArguments(recordId, owner))
+    }
+
     private fun navigateTo(itemId: Int, args: Bundle) {
         if (supportFragmentManager.isStateSaved) return
         // NavigationBarView invokes the selection listener synchronously. Use the same

@@ -21,7 +21,7 @@ class RunningFragment : Fragment(R.layout.fragment_running) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         val spinner = view.findViewById<Spinner>(R.id.rsRunType)
-        spinner.adapter = ArrayAdapter(requireContext(), android.R.layout.simple_spinner_item, types).apply {
+        spinner.adapter = ArrayAdapter(requireContext(), R.layout.rs_spinner_selected, types).apply {
             setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
         }
         spinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {

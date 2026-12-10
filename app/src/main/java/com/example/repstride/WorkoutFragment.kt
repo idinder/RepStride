@@ -57,7 +57,7 @@ class WorkoutFragment : Fragment(R.layout.fragment_track) {
         exercises.add(entry)
         container.addView(card)
         val spinner = card.findViewById<Spinner>(R.id.rsExerciseType)
-        spinner.adapter = ArrayAdapter(requireContext(), android.R.layout.simple_spinner_item, exerciseNames).apply {
+        spinner.adapter = ArrayAdapter(requireContext(), R.layout.rs_spinner_selected, exerciseNames).apply {
             setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
         }
         val selection = (draft?.getInt("type") ?: 0).coerceIn(exerciseNames.indices)

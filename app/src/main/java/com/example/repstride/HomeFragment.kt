@@ -195,7 +195,20 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         recent.removeAllViews()
         val recentFormat = SimpleDateFormat("d MMM, h:mm a", Locale.ENGLISH)
         if (summary.recent.isEmpty()) addRow(recent, "No activities recorded yet", "Log and save your first activity.")
-        else summary.recent.forEach { addRow(recent, it.title, "${recentFormat.format(Date(it.timestamp))}\n${it.summary}") }
+        else summary.recent.forEach { record ->
+            val row = layoutInflater.inflate(R.layout.item_rs_recent_activity, recent, false)
+            row.isSaveFromParentEnabled = false
+            val detail = "${recentFormat.format(Date(record.timestamp))}\n${record.summary}"
+            row.findViewById<TextView>(R.id.rsDetailTitle).text = record.title
+            row.findViewById<TextView>(R.id.rsDetailSummary).text = detail
+            row.contentDescription = "${record.title}. $detail. Find in history."
+            row.setOnClickListener {
+                if (ActiveProfile.key() == owner) {
+                    (activity as? MainActivity)?.openActivityHistory(record.id, owner)
+                }
+            }
+            recent.addView(row)
+        }
     }
 
     private fun renderPanel(root: View, panel: DashboardPanel, summary: DashboardSummary) {
