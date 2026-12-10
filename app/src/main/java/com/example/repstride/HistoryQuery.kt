@@ -45,7 +45,7 @@ data class HistoryFilter(val label: String, val kind: Kind, val name: String = "
     companion object {
         val all = listOf(HistoryFilter("All activities", Kind.ALL), HistoryFilter("Calisthenics", Kind.WORKOUT), HistoryFilter("Running", Kind.RUN)) +
             ExerciseCatalog.names.map { HistoryFilter("Exercise: $it", Kind.EXERCISE, it) } +
-            RunningCalculator.runTypes.map { HistoryFilter("Run: $it", Kind.RUN_TYPE, it) }
+            RunningCalculator.supportedRunTypes.map { HistoryFilter("Run: $it", Kind.RUN_TYPE, it) }
     }
 }
 
