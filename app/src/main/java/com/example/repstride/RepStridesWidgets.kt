@@ -86,26 +86,43 @@ object WidgetRefresh {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     }
 
-    // Android 12+ chooses a layout for the actual launcher size. Older versions
-    // use each widget's reported minimum width as a conservative fallback.
-    private fun responsive(manager: AppWidgetManager, id: Int, create: (Boolean) -> RemoteViews): RemoteViews {
+    // Android 12+ selects a layout by available width AND height. A short
+    // widget shows only as many recent records as can fit comfortably.
+    private fun responsive(manager: AppWidgetManager, id: Int, create: (Boolean, Boolean, Int) -> RemoteViews): RemoteViews {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             return RemoteViews(mapOf(
-                SizeF(100f, 100f) to create(true),
-                SizeF(180f, 100f) to create(false)
+                SizeF(100f, 40f) to create(true, true, 1),
+                SizeF(100f, 56f) to create(true, true, 2),
+                SizeF(100f, 76f) to create(true, true, 3),
+                SizeF(180f, 40f) to create(false, true, 1),
+                SizeF(180f, 56f) to create(false, true, 2),
+                SizeF(180f, 76f) to create(false, true, 3),
+                SizeF(100f, 100f) to create(true, false, 3),
+                SizeF(180f, 100f) to create(false, false, 3)
             ))
         }
-        val width = manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
-        return create(width < 180)
+        val options = manager.getAppWidgetOptions(id)
+        val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
+        val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
+        val count = when {
+            height >= 76 -> 3
+            height >= 56 -> 2
+            else -> 1
+        }
+        return create(width < 180, height < 100, count)
     }
 
     private fun render(context: Context, summary: DashboardSummary?, recent: List<ActivityRecord>, status: String?) {
         val manager = AppWidgetManager.getInstance(context)
         for (id in ids(context, true)) {
-            val views = responsive(manager, id) { compact ->
-                val v = RemoteViews(context.packageName, if (compact) R.layout.rs_widget_week_compact else R.layout.rs_widget_week)
+            val views = responsive(manager, id) { compact, short, _ ->
+                val v = RemoteViews(context.packageName, when {
+                    short -> R.layout.rs_widget_week_short
+                    compact -> R.layout.rs_widget_week_compact
+                    else -> R.layout.rs_widget_week
+                })
                 v.setOnClickPendingIntent(R.id.rsWidgetWeekRoot, launch(context, true))
-                v.setTextViewText(R.id.rsWidgetSessions, summary?.let { WidgetData.sessionText(it.sessions) } ?: "—")
+                v.setTextViewText(R.id.rsWidgetSessions, summary?.let { WidgetData.sessionText(it.sessions) } ?: if (short) (status ?: "Updating…") else "—")
                 v.setTextViewText(R.id.rsWidgetBreakdown, status ?: summary?.let {
                     if (compact) "${it.runSessions} run/walk\n${it.workoutSessions} workouts"
                     else "${it.runSessions} runs/walks · ${it.workoutSessions} workouts"
@@ -117,15 +134,19 @@ object WidgetRefresh {
             manager.updateAppWidget(id, views)
         }
         for (id in ids(context, false)) {
-            val views = responsive(manager, id) { compact ->
-                val v = RemoteViews(context.packageName, if (compact) R.layout.rs_widget_recent_compact else R.layout.rs_widget_recent)
+            val views = responsive(manager, id) { compact, short, maxRows ->
+                val v = RemoteViews(context.packageName, when {
+                    short -> R.layout.rs_widget_recent_short
+                    compact -> R.layout.rs_widget_recent_compact
+                    else -> R.layout.rs_widget_recent
+                })
                 v.setOnClickPendingIntent(R.id.rsWidgetRecentRoot, launch(context, false))
                 val rows = intArrayOf(R.id.rsWidgetRow1, R.id.rsWidgetRow2, R.id.rsWidgetRow3)
                 val names = intArrayOf(R.id.rsWidgetName1, R.id.rsWidgetName2, R.id.rsWidgetName3)
                 val details = intArrayOf(R.id.rsWidgetDetail1, R.id.rsWidgetDetail2, R.id.rsWidgetDetail3)
                 val icons = intArrayOf(R.id.rsWidgetIcon1, R.id.rsWidgetIcon2, R.id.rsWidgetIcon3)
                 for (i in rows.indices) {
-                    val r = recent.getOrNull(i)
+                    val r = if (i < maxRows) recent.getOrNull(i) else null
                     v.setViewVisibility(rows[i], if (r == null) View.GONE else View.VISIBLE)
                     v.setTextViewText(names[i], r?.title.orEmpty())
                     v.setTextViewText(details[i], r?.let(WidgetData::compact).orEmpty())

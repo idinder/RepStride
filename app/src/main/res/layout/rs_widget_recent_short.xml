@@ -1,0 +1,23 @@
+<?xml version='1.0' encoding='utf-8'?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/rsWidgetRecentRoot" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center_vertical" android:paddingStart="6dp" android:paddingEnd="6dp" android:paddingTop="3dp" android:paddingBottom="3dp" android:background="@drawable/rs_widget_recent_bg">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" android:gravity="center_vertical">
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" android:layout_weight="1" android:text="Recent" android:textColor="#B9F568" android:textStyle="bold" android:textSize="11sp" />
+        <ImageView android:layout_width="12dp" android:layout_height="12dp" android:src="@drawable/rs_widget_clock" android:importantForAccessibility="no" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" android:gravity="center_vertical" android:id="@+id/rsWidgetRow1" android:visibility="gone">
+        <ImageView android:id="@+id/rsWidgetIcon1" android:layout_width="12dp" android:layout_height="12dp" android:src="@drawable/rs_widget_strength" android:visibility="gone" android:importantForAccessibility="no" />
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" android:layout_weight="1" android:textColor="#F0F5ED" android:textSize="11sp" android:id="@+id/rsWidgetName1" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" android:layout_marginStart="3dp" android:maxWidth="72dp" android:textColor="#B6C0B2" android:textSize="10sp" android:id="@+id/rsWidgetDetail1" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" android:gravity="center_vertical" android:id="@+id/rsWidgetRow2" android:visibility="gone">
+        <ImageView android:id="@+id/rsWidgetIcon2" android:layout_width="12dp" android:layout_height="12dp" android:src="@drawable/rs_widget_strength" android:visibility="gone" android:importantForAccessibility="no" />
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" android:layout_weight="1" android:textColor="#F0F5ED" android:textSize="11sp" android:id="@+id/rsWidgetName2" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" android:layout_marginStart="3dp" android:maxWidth="72dp" android:textColor="#B6C0B2" android:textSize="10sp" android:id="@+id/rsWidgetDetail2" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" android:gravity="center_vertical" android:id="@+id/rsWidgetRow3" android:visibility="gone">
+        <ImageView android:id="@+id/rsWidgetIcon3" android:layout_width="12dp" android:layout_height="12dp" android:src="@drawable/rs_widget_strength" android:visibility="gone" android:importantForAccessibility="no" />
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" android:layout_weight="1" android:textColor="#F0F5ED" android:textSize="11sp" android:id="@+id/rsWidgetName3" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" android:layout_marginStart="3dp" android:maxWidth="72dp" android:textColor="#B6C0B2" android:textSize="10sp" android:id="@+id/rsWidgetDetail3" />
+    </LinearLayout>
+    <TextView android:layout_width="match_parent" android:layout_height="0dp" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" android:layout_weight="1" android:gravity="center_vertical" android:text="Updating…" android:textColor="#B6C0B2" android:textSize="11sp" android:id="@+id/rsWidgetRecentEmpty" />
+</LinearLayout>

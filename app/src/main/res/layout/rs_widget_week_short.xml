@@ -1,0 +1,12 @@
+<?xml version='1.0' encoding='utf-8'?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/rsWidgetWeekRoot" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center_vertical" android:paddingStart="6dp" android:paddingEnd="6dp" android:paddingTop="3dp" android:paddingBottom="3dp" android:background="@drawable/rs_widget_week_bg">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" android:gravity="center_vertical">
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" android:layout_weight="1" android:text="WEEK" android:textSize="10sp" android:textStyle="bold" android:textColor="#30451D" android:id="@+id/rsWidgetWeekTitle" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" android:text="—" android:textColor="#14220B" android:textSize="12sp" android:textStyle="bold" android:maxWidth="180dp" android:layout_marginStart="2dp" android:id="@+id/rsWidgetSessions" />
+    </LinearLayout>
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" android:textSize="10sp" android:textColor="#30451D" android:visibility="gone" android:id="@+id/rsWidgetBreakdown" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" android:gravity="center_vertical">
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" android:layout_weight="1" android:text="— km" android:textColor="#14220B" android:textSize="11sp" android:textStyle="bold" android:id="@+id/rsWidgetDistance" />
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" android:layout_weight="1" android:gravity="end" android:text="— reps" android:textColor="#14220B" android:textSize="11sp" android:textStyle="bold" android:id="@+id/rsWidgetReps" />
+    </LinearLayout>
+</LinearLayout>
