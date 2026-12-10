@@ -1,7 +1,14 @@
 <?xml version='1.0' encoding='utf-8'?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true">
   <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="20dp">
-    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/rs_name" android:textSize="32sp" android:textStyle="bold" android:textColor="@color/rs_text" />
+    <TextView
+        android:id="@+id/txtHomeTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/rs_name"
+        android:textSize="32sp"
+        android:textStyle="bold"
+        android:textColor="@color/rs_text" />
     <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/rs_tagline" android:textColor="@color/rs_muted" android:textSize="14sp" />
     <com.google.android.material.button.MaterialButton android:id="@+id/btnLogActivity" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" android:layout_marginTop="18dp" android:text="@string/rs_log" android:textSize="16sp" app:cornerRadius="12dp" app:icon="@drawable/rs_ic_track" app:iconGravity="textStart" />
     <TextView android:id="@+id/rsDashboardError" android:accessibilityLiveRegion="polite" android:layout_width="match_parent" android:layout_height="wrap_content" android:visibility="gone" android:textColor="?attr/colorError" android:layout_marginTop="16dp" />

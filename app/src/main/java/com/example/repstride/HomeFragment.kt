@@ -22,6 +22,10 @@ import com.google.android.material.button.MaterialButton
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
+import androidx.core.content.ContextCompat
 
 class HomeFragment : Fragment(R.layout.fragment_home) {
     private var refreshJob: Job? = null
@@ -36,6 +40,23 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     private var detailOwner: String? = null
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        val homeTitle = view.findViewById<TextView>(R.id.txtHomeTitle)
+
+        val title = SpannableString(homeTitle.text.toString())
+
+        val green = ContextCompat.getColor(
+            requireContext(),
+            R.color.rs_primary
+        )
+
+        title.setSpan(
+            ForegroundColorSpan(green),
+            3,
+            title.length,
+            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+        )
+
+        homeTitle.text = title
         val profile = ActiveProfile.key()
         val dao = RepStrideDatabase.get(requireContext()).activities()
         viewLifecycleOwner.lifecycleScope.launch {
