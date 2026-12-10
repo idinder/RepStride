@@ -14,7 +14,14 @@ data class RunResult(val input: RunInput) {
     val targetKm: Double get() = (input.targetCentiKm ?: 0) / 100.0
     val durationSeconds: Int get() = input.durationSeconds
     val trainingLoad: Double? get() = RunningAnalytics.trainingLoad(durationSeconds, input.rpe)
-    val intervalStats: IntervalStatistics? get() = input.details?.interval?.let { RunningAnalytics.intervalStats(it, input.details.intervals) }
+    val intervalStats: IntervalStatistics? get() = input.details?.interval?.let { config ->
+        val stats = RunningAnalytics.intervalStats(config, input.details.intervals)
+        // A planned duration is not a measurement. Do not publish an impossible estimate.
+        val estimate = stats.hardSeconds?.takeIf { it.source == MetricSource.ESTIMATED }
+        val knownRecovery = input.details.intervals.sumOf { it.recovery?.resolvedSeconds ?: 0.0 }
+        val available = durationSeconds - (config.warmupSeconds ?: 0) - (config.cooldownSeconds ?: 0) - knownRecovery
+        if (estimate != null && estimate.value > available + 2.0) stats.copy(hardSeconds = null) else stats
+    }
     val paceSeconds: Double get() = durationSeconds / distanceKm
     val speedKmh: Double get() = distanceKm * 3600.0 / durationSeconds
     val completion: Double get() = input.targetCentiKm?.let { input.distanceCentiKm * 100.0 / it } ?: 0.0

@@ -14,8 +14,8 @@ android {
         applicationId = "com.example.repstrides"
         minSdk = 24
         targetSdk = 37
-        versionCode = 10
-        versionName = "2.5.3"
+        versionCode = 11
+        versionName = "3.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
