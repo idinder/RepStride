@@ -51,7 +51,7 @@ class HistoryReader(private val db: RepStrideDatabase, private val owner: String
                 for (row in batch) {
                     val candidate = CloudLocalStore.decode(row)
                     if (runType != null) {
-                        if (candidate.run?.input?.type == runType) { matches.add(candidate); finished = true; break }
+                        if (candidate.run?.input?.let { RunningAnalytics.comparable(requireNotNull(record.run).input, it) } == true) { matches.add(candidate); finished = true; break }
                     } else {
                         val found = candidate.workout?.exercises?.map { it.input.name.lowercase() }?.filter { it in remaining }.orEmpty()
                         if (found.isNotEmpty()) { matches.add(candidate); remaining.removeAll(found.toSet()) }

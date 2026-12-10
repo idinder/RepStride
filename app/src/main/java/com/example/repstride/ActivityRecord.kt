@@ -35,8 +35,16 @@ object ActivityComparison {
     fun describe(current: ActivityRecord, earlier: List<ActivityRecord>): String {
         val previous = earlier.filter { it.id != current.id }
         current.run?.let { now ->
-            val before = previous.firstNotNullOfOrNull { it.run?.takeIf { r -> r.input.type == now.input.type } }
-                ?: return "First saved ${now.input.type.lowercase()} record."
+            val before = previous.firstNotNullOfOrNull { it.run?.takeIf { r -> RunningAnalytics.comparable(now.input, r.input) } }
+                ?: return if (now.input.type == "Interval run") "No earlier interval with an equivalent recorded configuration." else "First saved ${now.input.type.lowercase()} record."
+            if (now.input.type == "Interval run") {
+                val oldWork = before.intervalStats?.weightedPace?.takeUnless { it.partial }
+                val newWork = now.intervalStats?.weightedPace?.takeUnless { it.partial }
+                if (oldWork == null || newWork == null) return "Equivalent interval configuration found. Complete work-pace data is unavailable for comparison."
+                val delta = (oldWork.value - newWork.value).roundToInt()
+                return if (delta == 0) "Recorded average work pace unchanged (to the nearest second)."
+                else "Average work pace: ${RunningCalculator.paceText(abs(delta).toDouble())} min/km ${if (delta > 0) "faster" else "slower"} than the previous equivalent workout."
+            }
             val delta = (before.paceSeconds - now.paceSeconds).roundToInt()
             val pace = if (delta == 0) "Recorded pace unchanged (to the nearest second)."
             else "Recorded pace: ${RunningCalculator.paceText(abs(delta).toDouble())} min/km ${if (delta > 0) "faster" else "slower"} than previous ${now.input.type.lowercase()}."

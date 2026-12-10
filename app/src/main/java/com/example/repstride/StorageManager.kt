@@ -36,8 +36,8 @@ class StorageManager(context: Context, val owner: String = ActiveProfile.key()) 
         ActiveProfile.requireCurrent(owner)
         migration.migrate()
         ActiveProfile.requireCurrent(owner)
-        // Preserve original save-time semantics; duplicates retain the first saved timestamp.
-        cloudLocal.save(record.copy(timestamp = System.currentTimeMillis())).also {
+        // Explicit run dates use the selected day; legacy and strength logs keep save-time semantics.
+        cloudLocal.save(record.copy(timestamp = RunActivityDates.timestamp(record.run?.input?.details?.activityDate))).also {
             if (it) { SyncScheduler.request(app, owner); WidgetRefresh.request(app) }
         }
     }

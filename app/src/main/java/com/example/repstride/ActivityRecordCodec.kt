@@ -20,6 +20,7 @@ object ActivityRecordCodec {
             input.avgHr?.let { put("avgHr", it) }
             input.maxHr?.let { put("maxHr", it) }
             input.rpe?.let { put("rpe", it) }
+            input.details?.let { put("runningDetails", RunningDetailsCodec.encode(it)) }
         } else {
             put("type", "workout")
             val exercises = JSONArray()
@@ -37,7 +38,7 @@ object ActivityRecordCodec {
             }
             put("exercises", exercises)
         }
-    }
+    }.also { if (record.run?.input?.details != null) require(it.toString().length <= 20000) { "Activity exceeds the existing cloud payload limit." } }
 
     private fun optionalInt(obj: JSONObject, key: String): Int? = if (obj.isNull(key)) null else obj.getInt(key)
 
@@ -47,7 +48,8 @@ object ActivityRecordCodec {
         return when (obj.getString("type")) {
             "run" -> ActivityRecord(id, time, run = RunningCalculator.analyze(RunInput(
                 obj.getString("runType"), obj.getInt("distance"), obj.getInt("minutes"), obj.getInt("seconds"), optionalInt(obj, "target"),
-                optionalInt(obj, "avgHr"), optionalInt(obj, "maxHr"), optionalInt(obj, "rpe")
+                optionalInt(obj, "avgHr"), optionalInt(obj, "maxHr"), optionalInt(obj, "rpe"),
+                if (obj.isNull("runningDetails")) null else RunningDetailsCodec.decode(obj.getJSONObject("runningDetails"))
             )))
             "workout" -> {
                 val array = obj.getJSONArray("exercises")
