@@ -1,0 +1,14 @@
+<?xml version='1.0' encoding='utf-8'?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingTop="4dp" android:paddingBottom="8dp" android:clipToPadding="false">
+  <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" app:cardBackgroundColor="@color/rs_card" app:cardCornerRadius="16dp" app:strokeColor="@color/rs_outline">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
+      <RadioGroup android:id="@+id/rsChartMode" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:checkedButton="@id/rsChartDistance">
+        <RadioButton android:id="@+id/rsChartDistance" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="Running distance" android:textColor="@color/rs_text" />
+        <RadioButton android:id="@+id/rsChartReps" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="Workout repetitions" android:textColor="@color/rs_text" />
+        <RadioButton android:id="@+id/rsChartHolds" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="Hold duration" android:textColor="@color/rs_text" />
+      </RadioGroup>
+      <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/rsChartCaption" android:textSize="12sp" android:textColor="@color/rs_muted" android:layout_marginTop="0dp" />
+      <LinearLayout android:id="@+id/rsChartRows" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
+    </LinearLayout>
+  </com.google.android.material.card.MaterialCardView>
+</ScrollView>
