@@ -70,7 +70,11 @@ class CloudActivitySync(context: Context) {
                         item.deleted -> { tx.set(ref, item.fields()); WriteOutcome(item, true) }
                         current == null -> { tx.set(ref, item.fields()); WriteOutcome(item, true) }
                         current == item -> WriteOutcome(requireNotNull(current), false)
-                        else -> error("Conflicting activity ID; sync stopped without overwriting it.")
+                        else -> when (RunRevision.relation(requireNotNull(item.record), requireNotNull(current.record))) {
+                            RevisionLineage.Relation.LOCAL_NEWER -> { tx.set(ref, item.fields()); WriteOutcome(item, true) }
+                            RevisionLineage.Relation.REMOTE_NEWER, RevisionLineage.Relation.SAME -> WriteOutcome(current, false)
+                            RevisionLineage.Relation.CONFLICT -> throw ActivityRevisionConflict()
+                        }
                     }
                 }.awaitCloud()
                 ActiveProfile.requireCurrent(owner)

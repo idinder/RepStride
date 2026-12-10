@@ -40,13 +40,14 @@ class CloudSyncWorker(context: Context, params: WorkerParameters) : CoroutineWor
                     FirebaseFirestoreException.Code.UNKNOWN,
                     FirebaseFirestoreException.Code.CANCELLED
                 )
-                val message = when (code) {
+                val conflict = generateSequence<Throwable>(e) { it.cause?.takeUnless { c -> c === it } }.take(12).any { it is ActivityRevisionConflict }
+                val message = if (conflict) "Conflicting edits on two devices. Both copies retained; sync paused. Do not delete either copy." else when (code) {
                     FirebaseFirestoreException.Code.PERMISSION_DENIED -> "Sync denied. Check Firestore rules and sign-in."
                     FirebaseFirestoreException.Code.UNAUTHENTICATED -> "Sign in again to sync."
                     FirebaseFirestoreException.Code.RESOURCE_EXHAUSTED -> "Cloud quota or rate limit reached. Will retry."
                     else -> if (retry) "Temporary sync failure. Will retry online." else "Sync incomplete. Check configuration or retry manually."
                 }
-                failure(journal, owner, message, retry)
+                failure(journal, owner, message, retry && !conflict)
             } finally {
                 WidgetRefresh.request(applicationContext)
             }

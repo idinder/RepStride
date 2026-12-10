@@ -31,6 +31,8 @@ class RunningFragment : Fragment(R.layout.fragment_running) {
     private lateinit var form: RunningEntryForm
     private lateinit var owner: String
     private var renderedType = ""
+    private var originalEdit: ActivityRecord? = null
+    private var sourceDuplicate = false
 
     private fun today(): String = HistoryDay.at(System.currentTimeMillis()).let { iso(it.year,it.month,it.day) }
     private fun iso(y: Int,m: Int,d: Int) = String.format(Locale.US,"%04d-%02d-%02d",y,m,d)
@@ -44,7 +46,19 @@ class RunningFragment : Fragment(R.layout.fragment_running) {
     }
     override fun onViewCreated(root: View, state: Bundle?) {
         super.onViewCreated(root,state)
+        root.findViewById<MaterialButton>(R.id.rsRunningAnalytics).setOnClickListener { RunningProgressDialog.open(parentFragmentManager) }
         owner=ActiveProfile.key()
+        val source = arguments?.takeIf { it.getString("rs_run_owner") == owner }?.getString("rs_run_source")?.let {
+            runCatching { ActivityRecordCodec.decode(org.json.JSONObject(it)) }.getOrNull()?.takeIf { it.isRun }
+        }
+        sourceDuplicate = arguments?.getBoolean("rs_run_duplicate") == true
+        originalEdit = source?.takeUnless { sourceDuplicate }
+        if (state == null && source != null) {
+            fields.clear(); fields.putAll(RunHistoryForm.fields(source,sourceDuplicate))
+            detailed = !sourceDuplicate && (source.run?.input?.details?.intervals?.isNotEmpty()==true || source.run?.input?.details?.tempo!=null)
+            notesOpen = !sourceDuplicate && !source.run?.input?.details?.notes.isNullOrBlank()
+            date = if(sourceDuplicate) today() else RunHistoryForm.date(source)
+        }
         detailed=state?.getBoolean("detailed") ?: detailed
         notesOpen=state?.getBoolean("notesOpen") ?: notesOpen
         date=state?.getString("activityDate") ?: date.ifBlank { today() }
@@ -54,6 +68,19 @@ class RunningFragment : Fragment(R.layout.fragment_running) {
         val type=root.findViewById<Spinner>(R.id.rsRunType)
         val rpe=root.findViewById<Spinner>(R.id.rsRpeSelect)
         spin(type,types); spin(rpe,listOf("Not recorded")+(1..10).map { "$it — ${RunningAnalytics.rpeLabel(it)}" })
+        if (state == null && source != null) {
+            val input = requireNotNull(source.run).input
+            type.setSelection(types.indexOf(input.type).coerceAtLeast(0))
+            if (!sourceDuplicate) {
+                fun fill(id: Int, value: String) { root.findViewById<TextInputEditText>(id).setText(value) }
+                fill(R.id.rsRunDistance,format(input.distanceCentiKm/100.0)); fill(R.id.rsRunHours,(input.minutes/60).toString())
+                fill(R.id.rsRunMinutes,(input.minutes%60).toString()); fill(R.id.rsRunSeconds,input.seconds.toString())
+                fill(R.id.rsAvgHr,input.avgHr?.toString().orEmpty()); fill(R.id.rsMaxHr,input.maxHr?.toString().orEmpty()); fill(R.id.rsRunNotes,input.details?.notes.orEmpty())
+                rpe.setSelection(input.rpe ?: 0)
+            }
+        }
+        root.findViewById<TextView>(R.id.rsRunHeader).text = if(originalEdit != null) "Edit run" else "Log run"
+        if (originalEdit != null) root.findViewById<MaterialButton>(R.id.rsRunNew).text = "Cancel editing"
         form=RunningEntryForm(root.findViewById<LinearLayout>(R.id.rsRunExtraHost),fields,{ invalidate(root); live(root) },
             { choosePreset(root) }, { savePreset(root) }, { deletePreset(root) }, { previous(root) })
         renderedType=""
@@ -85,6 +112,10 @@ class RunningFragment : Fragment(R.layout.fragment_running) {
         }
         root.findViewById<MaterialButton>(R.id.rsAnalyzeRun).setOnClickListener { analyze(root) }
         root.findViewById<MaterialButton>(R.id.rsRunNew).setOnClickListener {
+            originalEdit?.let { original ->
+                MaterialAlertDialogBuilder(requireContext()).setTitle("Discard unsaved edits?").setMessage("The original saved session will remain unchanged.").setNegativeButton("Keep editing",null).setPositiveButton("Discard") { _,_ -> (activity as? MainActivity)?.openActivityHistory(original.id,owner) }.show()
+                return@setOnClickListener
+            }
             MaterialAlertDialogBuilder(requireContext()).setTitle("Start a new log?").setMessage("This clears the current form, not any saved history.")
                 .setNegativeButton("Cancel",null).setPositiveButton("New log") { _,_ ->
                     lastInput=null; lastRecord=null; fields.clear(); date=today(); root.findViewById<MaterialButton>(R.id.rsRunDate).text=date
@@ -127,13 +158,16 @@ class RunningFragment : Fragment(R.layout.fragment_running) {
             if (renderedType!=type) { form.render(type,detailed); renderedType=type }
             val distance=RunningCalculator.parseDistance(raw(root,R.id.rsRunDistance)) ?: throw IllegalArgumentException("Enter distance from 0.10 to 100 km (up to two decimals).")
             val (minutes,seconds)=RunningEntryInput.duration(raw(root,R.id.rsRunHours),raw(root,R.id.rsRunMinutes),raw(root,R.id.rsRunSeconds))
-            val details=form.details(date,raw(root,R.id.rsRunNotes))
-            val result=RunningCalculator.analyze(RunInput(type,distance,minutes,seconds,null,
+            val original = originalEdit
+            // Legacy interval logs may have no configuration. Editing their general fields must remain possible.
+            val legacyInterval = original?.run?.input?.type=="Interval run" && original?.run?.input?.details?.interval==null && type=="Interval run" && listOf("work","recovery","planned","completed").all { fields[it].isNullOrBlank() }
+            val details=if(legacyInterval) RunningDetails(date,raw(root,R.id.rsRunNotes).ifBlank { null }) else form.details(date,raw(root,R.id.rsRunNotes))
+            val result=RunningCalculator.analyze(RunInput(type,distance,minutes,seconds,original?.run?.input?.targetCentiKm,
                 RunningEntryInput.whole(raw(root,R.id.rsAvgHr),"Average HR",30..250),
                 RunningEntryInput.whole(raw(root,R.id.rsMaxHr),"Maximum HR",30..250),effort(root),details))
             RunningEntryInput.validateSession(result)
-            val timestamp=RunActivityDates.timestamp(date)
-            val record=if(lastInput==result.input && lastRecord!=null) lastRecord!! else ActivityRecord(timestamp=timestamp,run=result)
+            val timestamp=if(original==null) RunActivityDates.timestamp(date) else RunHistoryForm.editTimestamp(original,date)
+            val record=if(original!=null) original.copy(timestamp=timestamp,run=result) else if(lastInput==result.input && lastRecord!=null) lastRecord!! else ActivityRecord(timestamp=timestamp,run=result)
             // Validate the existing cloud payload limit before the save button becomes available.
             ActivityRecordCodec.encode(record)
             lastInput=result.input; lastRecord=record
@@ -145,11 +179,45 @@ class RunningFragment : Fragment(R.layout.fragment_running) {
         report.findViewById<TextView>(R.id.rsRunPace).text="${RunningCalculator.paceText(result.paceSeconds)} /km"
         report.findViewById<TextView>(R.id.rsRunSpeed).text="${format(result.speedKmh)} km/h"
         report.findViewById<TextView>(R.id.rsRunSummary).text=RunningEntryReport.describe(result)
-        ReportSaver.bind(requireContext(),viewLifecycleOwner,record,report.findViewById(R.id.rsRunComparison),report.findViewById(R.id.rsRunSaveFeedback),report.findViewById(R.id.rsRunSave),report.findViewById(R.id.rsRunShare))
+        val original = originalEdit
+        if(original==null) ReportSaver.bind(requireContext(),viewLifecycleOwner,record,report.findViewById(R.id.rsRunComparison),report.findViewById(R.id.rsRunSaveFeedback),report.findViewById(R.id.rsRunSave),report.findViewById(R.id.rsRunShare))
+        else bindEdit(root,record,original)
         report.visibility=View.VISIBLE
         val keyboard=requireContext().getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager
         keyboard?.hideSoftInputFromWindow(root.windowToken,0)
         val scroll=root as ScrollView; scroll.post { if (view===root) scroll.smoothScrollTo(0,report.top) }
+    }
+    private fun bindEdit(root: View, record: ActivityRecord, original: ActivityRecord) {
+        val button=root.findViewById<MaterialButton>(R.id.rsRunSave)
+        val feedback=root.findViewById<TextView>(R.id.rsRunSaveFeedback)
+        val comparison=root.findViewById<TextView>(R.id.rsRunComparison)
+        val storage=StorageManager(requireContext(),owner)
+        val token=Any(); button.tag=token; button.text="Save changes"; button.isEnabled=true
+        feedback.text="Updates the existing session, not a new activity. Sync when online."
+        comparison.text="Loading previous history…"
+        fun current()=view===root && ActiveProfile.key()==owner && button.tag===token
+        viewLifecycleOwner.lifecycleScope.launch {
+            val value=try { ActivityComparison.describe(record,storage.previousFor(record)) } catch(e:CancellationException) { throw e } catch(_:Exception) { "Previous history unavailable." }
+            if(current()) comparison.text=value
+        }
+        root.findViewById<MaterialButton>(R.id.rsRunShare).setOnClickListener { if(current()) ShareManager.send(requireContext(),ShareText.activity(record)) }
+        button.setOnClickListener {
+            if(!current()) return@setOnClickListener
+            MaterialAlertDialogBuilder(requireContext()).setTitle("Save session changes?")
+                .setMessage("This replaces the saved performance for this session. Changing the running type or reducing completed rounds can remove the associated interval or tempo details.")
+                .setNegativeButton("Cancel",null).setPositiveButton("Save changes") { _,_ ->
+                    if(!current()) return@setPositiveButton
+                    button.isEnabled=false; feedback.text="Saving changes…"
+                    viewLifecycleOwner.lifecycleScope.launch {
+                        try {
+                            val saved=storage.editRun(original,requireNotNull(record.run))
+                            if(view===root && ActiveProfile.key()==owner) (activity as? MainActivity)?.openActivityHistory(saved.id,owner)
+                        } catch(e:CancellationException) { throw e } catch(e:Exception) {
+                            if(current()) { button.isEnabled=true; feedback.text=e.message ?: "Could not edit. Existing data retained." }
+                        }
+                    }
+                }.show()
+        }
     }
     private fun store()=IntervalPresetStore(requireContext(),owner)
     private fun confirmTemplate(root: View, action: () -> Unit) {

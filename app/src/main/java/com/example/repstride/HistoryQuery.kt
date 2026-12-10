@@ -49,7 +49,22 @@ data class HistoryFilter(val label: String, val kind: Kind, val name: String = "
     }
 }
 
-data class HistoryCursor(val time: Long, val id: String) {
+enum class HistorySort(val label: String) {
+    NEWEST("Newest first"), OLDEST("Oldest first"), DISTANCE("Distance (longest first)"), DURATION("Duration (longest first)");
+    val runningOnly get() = this == DISTANCE || this == DURATION
+    fun key(record: ActivityRecord): HistoryCursor = HistoryCursor(record.timestamp, record.id, when (this) {
+        DISTANCE -> record.run?.input?.distanceCentiKm ?: 0
+        DURATION -> record.run?.durationSeconds ?: 0
+        else -> 0
+    })
+    /** Negative means a appears before b. Stable tie-breakers preserve equal-value records. */
+    fun compare(a: HistoryCursor, b: HistoryCursor): Int {
+        if (runningOnly) b.metric.compareTo(a.metric).takeIf { it != 0 }?.let { return it }
+        val time = if (this == OLDEST) a.time.compareTo(b.time) else b.time.compareTo(a.time)
+        return if (time != 0) time else if (this == OLDEST) a.id.compareTo(b.id) else b.id.compareTo(a.id)
+    }
+}
+data class HistoryCursor(val time: Long, val id: String, val metric: Int = 0) {
     companion object { fun of(record: ActivityRecord) = HistoryCursor(record.timestamp, record.id) }
 }
 data class HistoryPage(val records: List<ActivityRecord>, val next: HistoryCursor?, val totalSaved: Int)

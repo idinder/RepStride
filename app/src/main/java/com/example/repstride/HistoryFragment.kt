@@ -36,6 +36,7 @@ class HistoryFragment : Fragment(R.layout.fragment_history) {
     private var end: HistoryDay? = null
     private var filter = HistoryFilter.all.first()
     private var range = HistoryRange()
+    private var sort = HistorySort.NEWEST
     private val cursors = mutableListOf<HistoryCursor?>(null)
     private var next: HistoryCursor? = null
     private lateinit var storage: StorageManager
@@ -82,6 +83,7 @@ class HistoryFragment : Fragment(R.layout.fragment_history) {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        view.findViewById<MaterialButton>(R.id.rsHistoryAnalytics).setOnClickListener { RunningProgressDialog.open(parentFragmentManager) }
         storage = StorageManager(requireContext())
         pendingRecordId = if (arguments?.getString(ARG_RECORD_OWNER) == storage.owner) {
             if (savedInstanceState == null) arguments?.getString(ARG_RECORD_ID)
@@ -93,6 +95,12 @@ class HistoryFragment : Fragment(R.layout.fragment_history) {
         end = if (range.until == Long.MAX_VALUE) null else dayAt(range.until - 1L)
         filter = HistoryFilter.all.firstOrNull { it.label == savedInstanceState?.getString(STATE_FILTER) }
             ?: HistoryFilter.all.first()
+        sort = HistorySort.entries.firstOrNull { it.name == savedInstanceState?.getString("rs_history_sort") } ?: HistorySort.NEWEST
+        if (pendingRecordId != null) { sort = HistorySort.NEWEST; filter = HistoryFilter.all.first(); range = HistoryRange(); start = null; end = null }
+        val sortPicker = view.findViewById<Spinner>(R.id.rsHistorySort)
+        sortPicker.adapter = ArrayAdapter(requireContext(), R.layout.rs_spinner_selected, HistorySort.entries.map { it.label }).apply { setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+        sortPicker.isSaveEnabled = false
+        sortPicker.setSelection(sort.ordinal)
         cursors.clear(); cursors.add(null)
         val spinner = view.findViewById<Spinner>(R.id.rsHistoryFilter)
         spinner.adapter = ArrayAdapter(requireContext(), R.layout.rs_spinner_selected,
@@ -110,7 +118,7 @@ class HistoryFragment : Fragment(R.layout.fragment_history) {
         view.findViewById<MaterialButton>(R.id.rsHistoryLast30).setOnClickListener { recent(view, 30) }
         view.findViewById<MaterialButton>(R.id.rsHistoryApply).setOnClickListener { apply(view) }
         view.findViewById<MaterialButton>(R.id.rsHistoryReset).setOnClickListener {
-            start = null; end = null; spinner.setSelection(0); updateDates(view); apply(view)
+            start = null; end = null; spinner.setSelection(0); sortPicker.setSelection(0); updateDates(view); apply(view)
         }
         view.findViewById<MaterialButton>(R.id.rsHistoryPrev).setOnClickListener {
             if (cursors.size > 1) { pendingRecordId = null; cursors.removeAt(cursors.lastIndex); render(view) }
@@ -139,6 +147,7 @@ class HistoryFragment : Fragment(R.layout.fragment_history) {
         outState.putLong(STATE_FROM, range.from)
         outState.putLong(STATE_UNTIL, range.until)
         outState.putString(STATE_FILTER, filter.label)
+        outState.putString("rs_history_sort",sort.name)
         outState.putString(STATE_PENDING_ID, pendingRecordId)
         outState.putBoolean(STATE_EXPANDED, filtersExpanded)
     }
@@ -156,7 +165,7 @@ class HistoryFragment : Fragment(R.layout.fragment_history) {
         super.onDestroyView()
     }
 
-    private fun date(record: ActivityRecord): String = DateFormat.getDateTimeInstance(
+    private fun date(record: ActivityRecord): String = record.run?.input?.details?.activityDate ?: DateFormat.getDateTimeInstance(
         DateFormat.MEDIUM, DateFormat.SHORT).format(Date(record.timestamp))
 
     private fun dateLabel(day: HistoryDay?): String = day?.let {
@@ -206,6 +215,11 @@ class HistoryFragment : Fragment(R.layout.fragment_history) {
         error.visibility = View.GONE
         range = newRange
         filter = HistoryFilter.all.getOrElse(root.findViewById<Spinner>(R.id.rsHistoryFilter).selectedItemPosition) { HistoryFilter.all.first() }
+        sort = HistorySort.entries.getOrElse(root.findViewById<Spinner>(R.id.rsHistorySort).selectedItemPosition) { HistorySort.NEWEST }
+        if (sort.runningOnly && filter.kind !in setOf(HistoryFilter.Kind.RUN, HistoryFilter.Kind.RUN_TYPE)) {
+            filter = HistoryFilter.all.first { it.kind == HistoryFilter.Kind.RUN }
+            root.findViewById<Spinner>(R.id.rsHistoryFilter).setSelection(HistoryFilter.all.indexOf(filter))
+        }
         pendingRecordId = null
         setFiltersExpanded(root, false)
         resetPage(root)
@@ -232,7 +246,7 @@ class HistoryFragment : Fragment(R.layout.fragment_history) {
         message.visibility = View.GONE
         if (ActiveProfile.key() != storage.owner) { count.text = "Profile changed. Reopen History."; return }
         count.text = "Loading history…"
-        val selected = filter; val selectedRange = range; val cursor = cursors.last()
+        val selected = filter; val selectedRange = range; val selectedSort = sort; val cursor = cursors.last()
         val target = pendingRecordId
         renderJob = viewLifecycleOwner.lifecycleScope.launch {
             val page = try {
@@ -242,7 +256,7 @@ class HistoryFragment : Fragment(R.layout.fragment_history) {
                     }
                     cursors.clear(); cursors.addAll(located.cursors)
                     located.page
-                } else storage.historyPage(selected, selectedRange, cursor)
+                } else storage.historyPage(selected, selectedRange, cursor, selectedSort)
             }
             catch (e: CancellationException) { throw e }
             catch (_: Exception) {
@@ -268,7 +282,7 @@ class HistoryFragment : Fragment(R.layout.fragment_history) {
         val message = root.findViewById<TextView>(R.id.rsHistoryMessage)
         val first = if (page.records.isEmpty()) 0 else (cursors.size - 1) * 50 + 1
         val last = if (page.records.isEmpty()) 0 else first + page.records.size - 1
-        count.text = "${filter.label} • Page ${cursors.size}\nShowing $first–$last matching • ${page.totalSaved} total saved\n${ActiveProfile.label(storage.owner)}"
+        count.text = "${filter.label} • ${sort.label} • Page ${cursors.size}\nShowing $first–$last matching • ${page.totalSaved} total saved\n${ActiveProfile.label(storage.owner)}"
         if (page.records.isEmpty()) {
             message.text = if (page.totalSaved == 0) "No saved activities yet. Analyse a workout or run, then tap Save activity." else "No activities match this date range and filter."
             message.visibility = View.VISIBLE
@@ -281,7 +295,7 @@ class HistoryFragment : Fragment(R.layout.fragment_history) {
             card.isSaveFromParentEnabled = false
             card.findViewById<TextView>(R.id.rsHistoryDate).text = date(record)
             card.findViewById<TextView>(R.id.rsHistoryTitle).text = record.title
-            card.findViewById<TextView>(R.id.rsHistorySummary).text = record.summary
+            card.findViewById<TextView>(R.id.rsHistorySummary).text = record.run?.let(RunningSessionReport::summary) ?: record.summary
             card.findViewById<MaterialButton>(R.id.rsHistoryOpen).apply {
                 contentDescription = "View ${record.title} recorded ${date(record)}"
                 setOnClickListener { openRecord(record) }
@@ -359,14 +373,47 @@ class HistoryFragment : Fragment(R.layout.fragment_history) {
         }
     }
 
+    private fun showRunDetails(record: ActivityRecord, previous: List<ActivityRecord>?, comparison: String) {
+        val context = requireContext()
+        fun dp(n: Int) = (n * resources.displayMetrics.density).toInt()
+        val scroll = ScrollView(context)
+        val content = LinearLayout(context).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(20),dp(4),dp(20),dp(16)) }
+        scroll.addView(content)
+        fun text(value: String, heading: Boolean = false) = TextView(context).apply {
+            this.text=value; textSize=if(heading) 17f else 14f
+            setTextColor(ContextCompat.getColor(context,if(heading) R.color.rs_primary else R.color.rs_text))
+            if(heading) setTypeface(typeface,android.graphics.Typeface.BOLD)
+            setPadding(0,dp(if(heading) 14 else 4),0,dp(2))
+        }
+        RunningSessionReport.sections(record,previous.orEmpty()).forEach { section ->
+            content.addView(text(section.title,true))
+            if(section.title=="Historical comparison") content.addView(text(comparison))
+            else section.lines.forEach { content.addView(text(it)) }
+        }
+        record.run?.let { RunningProgressViews(context).intervalBars(content,it) }
+        // Keep all actions inside the scrollable detail view to fit small screens.
+        fun action(label: String, block: () -> Unit) {
+            content.addView(MaterialButton(context).apply { this.text=label; minHeight=dp(48); isAllCaps=false; setOnClickListener { if(ActiveProfile.key()==storage.owner) block() } })
+        }
+        action("Edit session") { activeDialog?.dismiss(); (activity as? MainActivity)?.openRunEditor(record,storage.owner,false) }
+        action("Duplicate configuration") { activeDialog?.dismiss(); (activity as? MainActivity)?.openRunEditor(record,storage.owner,true) }
+        action("Share summary") { ShareManager.send(context,ShareText.activity(record)) }
+        activeDialog = MaterialAlertDialogBuilder(context).setTitle(record.title).setView(scroll).setPositiveButton("Close",null).show()
+    }
+
     private fun openRecord(record: ActivityRecord) {
         if (ActiveProfile.key() != storage.owner) return
         detailJob?.cancel(); activeDialog?.dismiss()
         detailJob = viewLifecycleOwner.lifecycleScope.launch {
-            val comparison = try { ActivityComparison.describe(record, storage.previousFor(record)) }
+            val previous = try { storage.previousFor(record) }
             catch (e: CancellationException) { throw e }
-            catch (_: Exception) { "Previous performance unavailable. Reopen History to retry." }
+            catch (_: Exception) { null }
             if (ActiveProfile.key() != storage.owner || !isResumed) return@launch
+            val comparison = previous?.let { ActivityComparison.describe(record,it) } ?: "Previous performance unavailable. Reopen History to retry."
+            if (record.isRun) {
+                showRunDetails(record, previous, comparison)
+                return@launch
+            }
             activeDialog = MaterialAlertDialogBuilder(requireContext()).setTitle(record.title)
                 .setMessage("${date(record)}\n\n${record.details()}\n\nPrevious performance\n$comparison")
                 .setNeutralButton("Share") { _, _ -> if (ActiveProfile.key() == storage.owner) ShareManager.send(requireContext(), ShareText.activity(record)) }

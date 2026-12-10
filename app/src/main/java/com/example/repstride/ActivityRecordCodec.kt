@@ -38,20 +38,26 @@ object ActivityRecordCodec {
             }
             put("exercises", exercises)
         }
-    }.also { if (record.run?.input?.details != null) require(it.toString().length <= 20000) { "Activity exceeds the existing cloud payload limit." } }
+        if (record.revisionTrail.isNotEmpty()) put("revisionTrail", JSONArray().apply { record.revisionTrail.forEach { put(it) } })
+    }.also { if (record.run?.input?.details != null || record.revisionTrail.isNotEmpty()) require(it.toString().length <= 20000) { "Activity exceeds the existing cloud payload limit." } }
 
     private fun optionalInt(obj: JSONObject, key: String): Int? = if (obj.isNull(key)) null else obj.getInt(key)
 
     fun decode(obj: JSONObject): ActivityRecord {
         val id = obj.getString("id")
         val time = obj.getLong("timestamp")
+        val trail = if (obj.isNull("revisionTrail")) emptyList() else obj.getJSONArray("revisionTrail").let { a ->
+            require(a.length() in 2..128)
+            (0 until a.length()).map { a.getString(it) }
+        }
         return when (obj.getString("type")) {
             "run" -> ActivityRecord(id, time, run = RunningCalculator.analyze(RunInput(
                 obj.getString("runType"), obj.getInt("distance"), obj.getInt("minutes"), obj.getInt("seconds"), optionalInt(obj, "target"),
                 optionalInt(obj, "avgHr"), optionalInt(obj, "maxHr"), optionalInt(obj, "rpe"),
                 if (obj.isNull("runningDetails")) null else RunningDetailsCodec.decode(obj.getJSONObject("runningDetails"))
-            )))
+            )), revisionTrail = trail)
             "workout" -> {
+                require(trail.isEmpty())
                 val array = obj.getJSONArray("exercises")
                 require(array.length() in 1..10)
                 val inputs = (0 until array.length()).map { i ->

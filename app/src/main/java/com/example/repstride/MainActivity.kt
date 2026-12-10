@@ -109,6 +109,15 @@ class MainActivity : AppCompatActivity() {
         navigateTo(R.id.nav_track, TrackFragment.startArguments(running))
     }
 
+    fun openRunEditor(record: ActivityRecord, owner: String, duplicate: Boolean) {
+        if (ActiveProfile.key() != owner || !record.isRun) return
+        navigateTo(R.id.nav_track, TrackFragment.startArguments(true).apply {
+            putString("rs_run_source", ActivityRecordCodec.encode(record).toString())
+            putString("rs_run_owner",owner)
+            putBoolean("rs_run_duplicate",duplicate)
+        })
+    }
+
     fun openWeekHistory(firstDay: Long, lastDay: Long) {
         navigateTo(R.id.nav_history, HistoryFragment.weekArguments(firstDay, lastDay))
     }

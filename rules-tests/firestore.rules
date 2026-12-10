@@ -1,0 +1,54 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function owns(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+    function validId(id) {
+      return id.size() <= 128 && id.matches('^[A-Za-z0-9_-]+$') && !id.matches('^__.*__$');
+    }
+    function tombstone(d) {
+      return d.keys().hasAll(['schemaVersion', 'deleted'])
+        && d.keys().hasOnly(['schemaVersion', 'deleted'])
+        && d.schemaVersion == 1 && d.deleted == true;
+    }
+    function live(d) {
+      return d.keys().hasAll(['schemaVersion', 'deleted', 'savedAt', 'payloadJson'])
+        && d.keys().hasOnly(['schemaVersion', 'deleted', 'savedAt', 'payloadJson', 'revisionTrail'])
+        && d.schemaVersion == 1 && d.deleted == false
+        && d.savedAt is int && d.savedAt > 0
+        && d.payloadJson is string && d.payloadJson.size() <= 20000
+        && (!('revisionTrail' in d) || validRevision(d));
+    }
+    // Activity payload is a string; validate the canonical run prefix, lineage and envelope.
+    // Full payload validation and exact ancestry are also checked by the app.
+    function runPayload(d) {
+      return d.payloadJson.matches('^[{]"id":"[A-Za-z0-9_-]+","timestamp":[0-9]+,"type":"run",.*[}]$');
+    }
+    function validRevision(d) {
+      let trail = d.revisionTrail;
+      return runPayload(d) && trail is list && trail.size() >= 2 && trail.size() <= 128
+        && trail.toSet().size() == trail.size()
+        && trail[0] is string && trail[0].matches('^[a-f0-9]{64}$')
+        && trail[trail.size()-1] is string && trail[trail.size()-1].matches('^[a-f0-9-]{36}$');
+    }
+    function advances(old, next) {
+      let before = old.get('revisionTrail', []);
+      let after = next.get('revisionTrail', []);
+      return live(old) && live(next) && runPayload(old) && validRevision(next)
+        && after.size() > before.size()
+        && (before.size() == 0 || after[0:before.size()] == before);
+    }
+    match /users/{uid}/activities/{id} {
+      allow read: if owns(uid);
+      allow create: if owns(uid) && validId(id)
+        && (live(request.resource.data) || tombstone(request.resource.data));
+      // Only forward running revisions or permanent tombstones may replace live data.
+      allow update: if owns(uid) && validId(id)
+        && (request.resource.data == resource.data || tombstone(request.resource.data)
+            || advances(resource.data, request.resource.data));
+      allow delete: if false;
+    }
+    // All other paths are denied until explicitly implemented.
+  }
+}

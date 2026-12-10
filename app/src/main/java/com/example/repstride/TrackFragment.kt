@@ -26,7 +26,9 @@ class TrackFragment : Fragment(R.layout.fragment_track_tabs) {
             transaction.add(R.id.rsWorkoutHost, WorkoutFragment(), "workout")
         }
         if (manager.findFragmentByTag("running") == null) {
-            transaction.add(R.id.rsRunningHost, RunningFragment(), "running")
+            transaction.add(R.id.rsRunningHost, RunningFragment().apply {
+                arguments = this@TrackFragment.arguments?.let { Bundle(it) }
+            }, "running")
         }
         transaction.commitNow()
         val toggle = view.findViewById<MaterialButtonToggleGroup>(R.id.rsTrackToggle)

@@ -1,0 +1,37 @@
+package com.example.repstride
+import java.util.TimeZone
+import kotlin.math.abs
+object RunningProgressChecks {
+    private val zone=TimeZone.getTimeZone("Asia/Kuala_Lumpur")
+    private fun stamp(date:String)=RunActivityDates.parse(date).calendar(zone).timeInMillis+12*3600000L
+    private val now=stamp("2026-12-10")
+    private fun record(date:String="2026-12-10", type:String="Easy run", distance:Int=500, sec:Int=1800, hr:Int?=null,rpe:Int?=null, details:RunningDetails?=null)=ActivityRecord(timestamp=stamp(date),run=RunningCalculator.analyze(RunInput(type,distance,sec/60,sec%60,null,hr,null,rpe,details)))
+    private fun snapshot(vararg records:ActivityRecord,type:String?=null,group:IntervalGroup?=null,range:HistoryRange=HistoryRange()):RunningProgressSnapshot = RunningProgressAccumulator(range,now,zone,type,group).also{a->records.sortedByDescending{it.timestamp}.forEach(a::accept)}.finish()
+    private fun near(a:Double?,b:Double){check(a!=null&&abs(a-b)<1e-7){"Expected $b, got $a"}}
+    private fun config(recovery:Int=120,done:Int=6,type:RecoveryType?=RecoveryType.JOGGING)=IntervalConfiguration(work=IntervalMeasure(IntervalUnit.TIME,60),recovery=IntervalMeasure(IntervalUnit.TIME,recovery),plannedRounds=6,completedRounds=done,recoveryType=type,finalRecovery=true)
+    private fun intervals(date:String,c:IntervalConfiguration, rows:List<IntervalPerformance> = emptyList(),rpe:Int?=8)=record(date,"Interval run",420,1980,rpe=rpe,details=RunningDetails(interval=c,intervals=rows))
+    fun cases():List<Pair<String,()->Unit>> = listOf(
+        "Monday-Sunday week" to { val r=RunningPeriod.WEEK.range(now,zone);check(r.from==stamp("2026-12-07")-12*3600000L);check(r.until==stamp("2026-12-14")-12*3600000L) },
+        "Month year and rolling month boundaries" to {check(RunningPeriod.MONTH.range(now,zone).from==stamp("2026-12-01")-12*3600000L);check(RunningPeriod.YEAR.range(now,zone).from==stamp("2026-01-01")-12*3600000L);check(RunningPeriod.THREE.range(now,zone).from==stamp("2026-09-10")-12*3600000L);check(RunningPeriod.SIX.range(now,zone).from==stamp("2026-06-10")-12*3600000L)},
+        "Custom inclusive end date" to {val r=RunningPeriod.CUSTOM.range(now,zone,RunActivityDates.parse("2026-12-09"),RunActivityDates.parse("2026-12-09"));check(snapshot(record("2026-12-09"),record("2026-12-10"),range=r).volume.sessions==1)},
+        "Invalid custom range" to {check(runCatching{RunningPeriod.CUSTOM.range(now,zone,RunActivityDates.parse("2026-12-10"),RunActivityDates.parse("2026-12-08"))}.isFailure)},
+        "DST calendar boundary" to {val ny=TimeZone.getTimeZone("America/New_York"); val r=HistoryRange.days(HistoryDay(2026,3,8),HistoryDay(2026,3,8),ny);check(r.until-r.from==23*3600000L)},
+        "Empty data" to {val s=snapshot();check(s.volume.sessions==0&&s.volume.weightedPaceSeconds==null&&s.volume.weightedAverageHr==null&&s.volume.trainingLoad==null&&s.longestKm==null)},
+        "Walking excluded and legacy run types retained" to {val s=snapshot(record(type="Brisk Walking"),record(type="MAF run"),record(type="Hard run"));check(s.volume.sessions==2&&s.typeCounts.keys==setOf("MAF run","Hard run"))},
+        "Running type and date scope" to {val s=snapshot(record("2026-12-06"),record("2026-12-07"),record(type="Long run"),type="Easy run",range=RunningPeriod.WEEK.range(now,zone));check(s.volume.sessions==1)},
+        "Distance-weighted pace not mean of paces" to {val s=snapshot(record(distance=300,sec=1800),record(distance=700,sec=2100));near(s.volume.weightedPaceSeconds,390.0);check(s.volume.distanceMetres==10000L&&s.volume.durationSeconds==3900L)},
+        "HR time-weighted and missing excluded" to {val s=snapshot(record(sec=1800,hr=140),record(sec=3600,hr=170),record(sec=1200));near(s.volume.weightedAverageHr,160.0);check(s.volume.hrRecordedSeconds==5400L)},
+        "Training load coverage" to {val s=snapshot(record(sec=1800,rpe=4),record(sec=3600,rpe=5),record());near(s.volume.trainingLoad,420.0);check(s.volume.rpeRecordedSessions==2)},
+        "Missing HR and RPE stay absent" to {val s=snapshot(record());check(s.volume.weightedAverageHr==null&&s.volume.trainingLoad==null&&s.series[ProgressMetric.HR].isNullOrEmpty())},
+        "Weekly monthly and type aggregation" to {val s=snapshot(record("2026-11-30"),record("2026-12-06"),record("2026-12-07",type="Long run"));check(s.weeks.map{it.sessions}==listOf(2,1));check(s.months.map{it.sessions}==listOf(1,2));near(s.currentWeekKm,5.0);check(s.typeCounts["Easy run"]==2)},
+        "Empty weeks and missing load distinguished" to {val s=snapshot(record("2026-11-23",rpe=4),record("2026-12-07"));val b=ProgressBuckets.recent(s.weeks,HistoryRange(),now,zone,false);check(b.map{it.sessions}==listOf(1,0,1));check(b[1].load==null&&b[2].load==null&&b[0].load!=null)},
+        "Easy HR bands separate unlike heart rates" to {val s=snapshot(record("2026-12-07",hr=145),record("2026-12-08",hr=149),record("2026-12-09",hr=150),record("2026-12-10",type="Tempo run",hr=147));check(s.hrBands.map{it.count}==listOf(2,1));check(s.hrBands.first().earliest.label=="2026-12-07"&&s.hrBands.first().latest.label=="2026-12-08")},
+        "Equivalent group excludes different recovery and unknown recovery" to {val c=config();val s=snapshot(intervals("2026-12-10",c),intervals("2026-12-09",config(recovery=90)),intervals("2026-12-08",config(type=null)),intervals("2026-12-07",c.copy(completedRounds=4)));check(s.matchedGroupSessions==2&&s.groups.size==2&&s.comparison!=null);check(s.series[ProgressMetric.ROUNDS]!!.map{it.value}==listOf(4.0,6.0))},
+        "Alternate interval group and selected group effort" to {val c=config(recovery=90);val s=snapshot(intervals("2026-12-10",config(),rpe=9),intervals("2026-12-09",c,rpe=7),group=IntervalGroup.of(c));check(s.matchedGroupSessions==1&&s.volume.sessions==2&&s.comparison==null);near(s.series[ProgressMetric.GROUP_RPE]!!.single().value,7.0)},
+        "Interval estimated hard time and partial pace label" to {val c=config(done=2);val s=snapshot(intervals("2026-12-10",c),intervals("2026-12-09",c,listOf(IntervalPerformance(1,PhaseObservation(seconds=60,metres=150)))));val hard=s.series[ProgressMetric.HARD_TIME]!!;check(hard.first().qualifier.startsWith("Partial")&&hard.last().qualifier=="Estimated");near(hard.last().value,120.0);near(s.series[ProgressMetric.WORK_PACE]!!.single().value,400.0)},
+        "Tempo phase metrics separate from overall pace" to {val s=snapshot(record(type="Tempo run",details=RunningDetails(tempo=TempoDetails(phase=PhaseObservation(seconds=900,metres=2500,avgHr=165)))));near(s.series[ProgressMetric.TEMPO_PACE]!!.single().value,360.0);near(s.series[ProgressMetric.TEMPO_HR]!!.single().value,165.0)},
+        "Large history overview and bounded chart retain earlier longest" to {val a=RunningProgressAccumulator(HistoryRange(),now,zone); repeat(250){a.accept(record(distance=200))};a.accept(record("2026-12-01",distance=1000));val s=a.finish();check(s.volume.sessions==251&&s.series[ProgressMetric.DISTANCE]!!.size==60);near(s.series[ProgressMetric.LONGEST]!!.first().value,10.0);near(s.longestKm,10.0)},
+        "Pace and duration display" to {check(ProgressMetric.PACE.format(405.0)=="6:45/km");check(ProgressFormat.duration(3661)=="1:01:01");check(ProgressFormat.duration(360000)=="100:00:00")}
+    )
+    @JvmStatic fun main(args:Array<String>){val tests=cases();tests.forEach{(n,f)->f();println("PASS $n")};println("${tests.size}/${tests.size} running progression checks passed")}
+}

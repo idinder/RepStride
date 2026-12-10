@@ -20,10 +20,16 @@ class StorageManager(context: Context, val owner: String = ActiveProfile.key()) 
         repository.load().also { ActiveProfile.requireCurrent(owner) }
     }
 
-    suspend fun historyPage(filter: HistoryFilter, range: HistoryRange, after: HistoryCursor?): HistoryPage = withContext(Dispatchers.IO) {
+    suspend fun historyPage(filter: HistoryFilter, range: HistoryRange, after: HistoryCursor?, sort: HistorySort = HistorySort.NEWEST): HistoryPage = withContext(Dispatchers.IO) {
         ActiveProfile.requireCurrent(owner)
         migration.migrate()
-        HistoryReader(db, owner).page(filter, range, after).also { ActiveProfile.requireCurrent(owner) }
+        HistoryReader(db, owner).page(filter, range, after, sort = sort).also { ActiveProfile.requireCurrent(owner) }
+    }
+
+    suspend fun runningProgress(range: HistoryRange, now: Long, zone: java.util.TimeZone, type: String?, group: IntervalGroup?): RunningProgressSnapshot = withContext(Dispatchers.IO) {
+        ActiveProfile.requireCurrent(owner)
+        migration.migrate()
+        HistoryReader(db, owner).runningProgress(range, now, zone, type, group).also { ActiveProfile.requireCurrent(owner) }
     }
 
     suspend fun previousFor(record: ActivityRecord): List<ActivityRecord> = withContext(Dispatchers.IO) {
@@ -39,6 +45,16 @@ class StorageManager(context: Context, val owner: String = ActiveProfile.key()) 
         // Explicit run dates use the selected day; legacy and strength logs keep save-time semantics.
         cloudLocal.save(record.copy(timestamp = RunActivityDates.timestamp(record.run?.input?.details?.activityDate))).also {
             if (it) { SyncScheduler.request(app, owner); WidgetRefresh.request(app) }
+        }
+    }
+
+    suspend fun editRun(original: ActivityRecord, result: RunResult): ActivityRecord = withContext(Dispatchers.IO) {
+        ActiveProfile.requireCurrent(owner)
+        migration.migrate()
+        ActiveProfile.requireCurrent(owner)
+        val timestamp = RunHistoryForm.editTimestamp(original, result.input.details?.activityDate)
+        cloudLocal.edit(original, result, timestamp).also {
+            SyncScheduler.request(app, owner); WidgetRefresh.request(app)
         }
     }
 

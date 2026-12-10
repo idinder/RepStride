@@ -10,9 +10,10 @@ data class ActivityRecord(
     val id: String = UUID.randomUUID().toString(),
     val timestamp: Long = System.currentTimeMillis(),
     val workout: WorkoutResult? = null,
-    val run: RunResult? = null
+    val run: RunResult? = null,
+    val revisionTrail: List<String> = emptyList()
 ) {
-    init { require((workout == null) != (run == null)); require(id.isNotBlank() && timestamp > 0) }
+    init { require((workout == null) != (run == null)); require(id.isNotBlank() && timestamp > 0); RevisionLineage.validate(revisionTrail); require(revisionTrail.isEmpty() || run != null) }
     val isRun: Boolean get() = run != null
     val title: String get() = run?.input?.type
         ?: workout!!.exercises.joinToString(" + ") { it.input.name.trim() }
@@ -40,10 +41,20 @@ object ActivityComparison {
             if (now.input.type == "Interval run") {
                 val oldWork = before.intervalStats?.weightedPace?.takeUnless { it.partial }
                 val newWork = now.intervalStats?.weightedPace?.takeUnless { it.partial }
-                if (oldWork == null || newWork == null) return "Equivalent interval configuration found. Complete work-pace data is unavailable for comparison."
-                val delta = (oldWork.value - newWork.value).roundToInt()
-                return if (delta == 0) "Recorded average work pace unchanged (to the nearest second)."
-                else "Average work pace: ${RunningCalculator.paceText(abs(delta).toDouble())} min/km ${if (delta > 0) "faster" else "slower"} than the previous equivalent workout."
+                return buildString {
+                    if(oldWork==null || newWork==null) append("Equivalent interval configuration found. Complete work-pace data is unavailable for comparison.")
+                    else { val delta=(oldWork.value-newWork.value).roundToInt(); append(if(delta==0) "Recorded average work pace unchanged (to the nearest second)." else "Average work pace: ${RunningCalculator.paceText(abs(delta).toDouble())} min/km ${if(delta>0) "faster" else "slower"} than the previous equivalent workout.") }
+                    val a=before.intervalStats; val b=now.intervalStats
+                    val ac=before.input.details?.interval; val bc=now.input.details?.interval
+                    if(ac!=null && bc!=null) append("\nCompleted rounds: ${ac.completedRounds}/${ac.plannedRounds} → ${bc.completedRounds}/${bc.plannedRounds}")
+                    fun compareMetric(label:String, old:Double?, new:Double?, unit:String) { if(old!=null && new!=null) append("\n$label: ${ActivityRecord.decimal(old)} → ${ActivityRecord.decimal(new)} $unit") }
+                    compareMetric("Average work HR",a?.weightedWorkHr?.takeUnless { it.partial }?.value,b?.weightedWorkHr?.takeUnless { it.partial }?.value,"bpm")
+                    compareMetric("Pace deterioration",a?.deteriorationPercent,b?.deteriorationPercent,"%")
+                    // CV requires complete observed pace coverage for comparable consistency.
+                    if(ac!=null && bc!=null && before.input.details?.intervals?.count { it.work.resolvedPace!=null }==ac.completedRounds && now.input.details?.intervals?.count { it.work.resolvedPace!=null }==bc.completedRounds) compareMetric("Pace variation",a?.paceCvPercent,b?.paceCvPercent,"%")
+                    compareMetric("Session RPE",before.input.rpe?.toDouble(),now.input.rpe?.toDouble(),"/10")
+                    append("\nDifferences describe recorded performance, not guaranteed fitness changes.")
+                }
             }
             val delta = (before.paceSeconds - now.paceSeconds).roundToInt()
             val pace = if (delta == 0) "Recorded pace unchanged (to the nearest second)."

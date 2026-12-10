@@ -1,0 +1,10 @@
+{
+  "name": "repstride-rules-verification",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test firestore.test.mjs",
+    "test:emulator": "firebase emulators:exec --only firestore --project demo-repstride-rules \"npm test\""
+  }
+}

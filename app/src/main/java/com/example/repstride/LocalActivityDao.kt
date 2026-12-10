@@ -51,6 +51,9 @@ interface LocalActivityDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(row: LocalActivityEntity): Long
 
+    @Query("UPDATE local_activities SET savedAt = :timestamp, payloadJson = :payload WHERE ownerKey = :owner AND recordId = :id")
+    suspend fun updateActivity(owner: String, id: String, timestamp: Long, payload: String): Int
+
     @Query("SELECT * FROM local_activities WHERE ownerKey = :owner ORDER BY savedAt DESC, recordId DESC")
     suspend fun load(owner: String): List<LocalActivityEntity>
 
