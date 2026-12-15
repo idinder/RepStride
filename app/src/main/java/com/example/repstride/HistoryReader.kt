@@ -64,7 +64,7 @@ class HistoryReader(private val db: RepStrideDatabase, private val owner: String
     /** One consistent local snapshot; only bounded batches and summary state are retained. */
     suspend fun dashboard(now: Long, zone: java.util.TimeZone, weeklyOnly: Boolean = false): DashboardSummary = withContext(Dispatchers.IO) {
         db.withTransaction {
-            val accumulator = DashboardAccumulator(now, zone)
+            val accumulator = DashboardAccumulator(now, zone, includeRecords = !weeklyOnly)
             val range = if (weeklyOnly) WidgetData.week(now, zone) else HistoryRange()
             var cursor: HistoryCursor? = null
             while (true) {
@@ -98,11 +98,47 @@ class HistoryReader(private val db: RepStrideDatabase, private val owner: String
         }
     }
 
+    /** Read-only strength analytics, using the same consistent profile-scoped batch scan. */
+    suspend fun strengthProgress(range: HistoryRange, zone: java.util.TimeZone, key: StrengthExerciseKey?, load: Int?): StrengthProgressSnapshot = withContext(Dispatchers.IO) {
+        db.withTransaction {
+            val accumulator = StrengthProgressAccumulator(range, zone, key, load)
+            var cursor: HistoryCursor? = null
+            while (true) {
+                currentCoroutineContext().ensureActive()
+                val batch = rows(range, cursor)
+                for (row in batch) { currentCoroutineContext().ensureActive(); accumulator.accept(CloudLocalStore.decode(row)) }
+                if (batch.size < batchSize) break
+                cursor = HistoryCursor(batch.last().savedAt, batch.last().recordId)
+            }
+            accumulator.finish()
+        }
+    }
+
     /** Find only the most recent older record for each exercise/run type, independent of UI filters. */
+    /** Find a comparable whole workout, even when more recent individual exercises differ. */
+    suspend fun previousStrengthSession(record: ActivityRecord): ActivityRecord? = withContext(Dispatchers.IO) {
+        val workout = record.workout ?: return@withContext null
+        db.withTransaction {
+            var cursor = HistoryCursor.of(record)
+            while(true) {
+                currentCoroutineContext().ensureActive()
+                val batch = rows(HistoryRange(),cursor)
+                if(batch.isEmpty()) break
+                for(row in batch) {
+                    val candidate=CloudLocalStore.decode(row)
+                    if(candidate.id!=record.id && candidate.timestamp<record.timestamp && candidate.workout?.let { StrengthHistory.comparablePlan(it,workout) }==true) return@withTransaction candidate
+                }
+                if(batch.size<batchSize) break
+                cursor=HistoryCursor(batch.last().savedAt,batch.last().recordId)
+            }
+            null
+        }
+    }
+
     suspend fun previous(record: ActivityRecord): List<ActivityRecord> = withContext(Dispatchers.IO) {
         db.withTransaction {
             var cursor = HistoryCursor.of(record)
-            val remaining = record.workout?.exercises?.map { it.input.name.lowercase() }?.toMutableSet() ?: mutableSetOf()
+            val remaining = record.workout?.exercises?.map { it.input }?.toMutableList() ?: mutableListOf()
             val runType = record.run?.input?.type
             val matches = mutableListOf<ActivityRecord>()
             var finished = false
@@ -116,7 +152,7 @@ class HistoryReader(private val db: RepStrideDatabase, private val owner: String
                     if (runType != null) {
                         if (candidate.run?.input?.let { RunningAnalytics.comparable(requireNotNull(record.run).input, it) } == true) { matches.add(candidate); finished = true; break }
                     } else {
-                        val found = candidate.workout?.exercises?.map { it.input.name.lowercase() }?.filter { it in remaining }.orEmpty()
+                        val found = if (candidate.timestamp < record.timestamp) remaining.filter { now -> candidate.workout?.exercises?.any { StrengthProgression.sameVariation(it.input,now) } == true } else emptyList()
                         if (found.isNotEmpty()) { matches.add(candidate); remaining.removeAll(found.toSet()) }
                         if (remaining.isEmpty()) { finished = true; break }
                     }

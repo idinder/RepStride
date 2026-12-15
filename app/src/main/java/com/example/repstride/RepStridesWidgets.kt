@@ -123,11 +123,11 @@ object WidgetRefresh {
                 v.setOnClickPendingIntent(R.id.rsWidgetWeekRoot, launch(context, true))
                 v.setTextViewText(R.id.rsWidgetSessions, summary?.let { WidgetData.sessionText(it.sessions) } ?: if (short) (status ?: "Updating…") else "—")
                 v.setTextViewText(R.id.rsWidgetBreakdown, status ?: summary?.let {
-                    if (compact) "${it.runSessions} run/walk\n${it.workoutSessions} workouts"
-                    else "${it.runSessions} runs/walks · ${it.workoutSessions} workouts"
+                    if (compact) "${it.runSessions} run/walk\n${it.workoutSessions} strength"
+                    else "${it.runSessions} run/walk · ${it.workoutSessions} strength"
                 } ?: "Updating…")
                 v.setTextViewText(R.id.rsWidgetDistance, summary?.let { "${ActivityRecord.decimal(it.distanceKm)} km" } ?: "— km")
-                v.setTextViewText(R.id.rsWidgetReps, summary?.let { "${it.repetitions} reps" } ?: "— reps")
+                v.setTextViewText(R.id.rsWidgetReps, summary?.let(WidgetData::weeklyStrengthText) ?: "— reps")
                 v
             }
             manager.updateAppWidget(id, views)
@@ -148,7 +148,7 @@ object WidgetRefresh {
                     val r = if (i < maxRows) recent.getOrNull(i) else null
                     v.setViewVisibility(rows[i], if (r == null) View.GONE else View.VISIBLE)
                     v.setTextViewText(names[i], r?.title.orEmpty())
-                    v.setTextViewText(details[i], r?.let(WidgetData::compact).orEmpty())
+                    v.setTextViewText(details[i], r?.let { WidgetData.sessionCompact(it, short || compact) }.orEmpty())
                     v.setImageViewResource(icons[i], if (r?.isRun == true) R.drawable.rs_widget_run else R.drawable.rs_widget_strength)
                 }
                 v.setViewVisibility(R.id.rsWidgetRecentEmpty, if (recent.isEmpty()) View.VISIBLE else View.GONE)

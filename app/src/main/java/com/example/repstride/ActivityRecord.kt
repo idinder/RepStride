@@ -13,9 +13,11 @@ data class ActivityRecord(
     val run: RunResult? = null,
     val revisionTrail: List<String> = emptyList()
 ) {
-    init { require((workout == null) != (run == null)); require(id.isNotBlank() && timestamp > 0); RevisionLineage.validate(revisionTrail); require(revisionTrail.isEmpty() || run != null) }
+    init { require((workout == null) != (run == null)); require(id.isNotBlank() && timestamp > 0); RevisionLineage.validate(revisionTrail) }
     val isRun: Boolean get() = run != null
+    val workoutSessionId: String? get() = if (workout != null) id else null
     val title: String get() = run?.input?.type
+        ?: workout!!.session?.name
         ?: workout!!.exercises.joinToString(" + ") { it.input.name.trim() }
     val summary: String get() = run?.let { "${decimal(it.distanceKm)} km • ${RunningCalculator.paceText(it.paceSeconds)} min/km" + (it.input.avgHr?.let { hr -> " • $hr bpm avg" } ?: "") }
         ?: workout!!.let { "${it.exercises.size} exercise(s) • ${it.sets} sets" + (if (it.hasReps) " • ${it.actual} reps" else "") + (if (it.hasHolds) " • ${it.holdSeconds} sec holds" else "") }
@@ -23,7 +25,7 @@ data class ActivityRecord(
         "Distance: ${decimal(it.distanceKm)} km\nDuration: ${it.input.minutes}m ${it.input.seconds}s\n" +
         "Average pace: ${RunningCalculator.paceText(it.paceSeconds)} min/km\nAverage speed: ${decimal(it.speedKmh)} km/h" + it.effortText()
     } ?: workout!!.let { w ->
-        "${w.totalsText()}\n\n${w.breakdownText()}"
+        (w.session?.let { "${it.name}\n" } ?: "") + "${w.totalsText()}\n\n${w.breakdownText()}"
     }
     companion object {
         fun decimal(v: Double) = String.format(Locale.US, "%.2f", v)
@@ -62,13 +64,21 @@ object ActivityComparison {
             return "Previous: ${ActivityRecord.decimal(before.distanceKm)} km • ${before.input.minutes}m ${before.input.seconds}s" + before.effortText() + "\n$pace"
         }
         return current.workout!!.exercises.joinToString("\n") { now ->
-            val before = previous.firstNotNullOfOrNull { record -> record.workout?.exercises?.firstOrNull { it.input.name.equals(now.input.name, ignoreCase = true) } }
-            if (before == null) "${now.input.name}: first saved record."
+            val before = StrengthProgression.previousExercise(current, now.input, previous)
+            if (before == null) "${now.input.name}: no earlier matching exercise variation."
             else {
-                val delta = now.actual - before.actual
-                val comparison = if (delta == 0) "${now.input.name}: same ${if (now.input.timed) "hold duration" else "repetitions"} as previous record."
-                else "${now.input.name}: ${ActivityRecord.percent(abs(delta) * 100.0 / before.actual)} ${if (delta > 0) "more" else "fewer"} ${if (now.input.timed) "hold seconds" else "repetitions"} than previous record."
-                "${now.input.name} — previous: ${before.input.setsText()}\n$comparison"
+                val comparisons = StrengthProgression.compareSets(before, now.input)
+                val unit = if (now.input.timed) "sec" else if (now.input.perLeg) "reps/leg" else "reps"
+                val details = comparisons.joinToString("\n") { set ->
+                    val delta = set.quantityDelta
+                    val suffix = when {
+                        set.quantityBefore == null || set.quantityNow == null -> "set count changed"
+                        !set.sameRecordedLoad -> "added load differs or is unrecorded"
+                        else -> "${if (delta!! > 0) "+" else ""}$delta $unit at same recorded added load"
+                    }
+                    "Set ${set.setNumber}: ${set.quantityBefore ?: "—"} → ${set.quantityNow ?: "—"} ($suffix)"
+                }
+                "${now.input.name} — previous: ${before.setsText()}\n$details\nRecorded results only; technique and bodyweight may differ."
             }
         }
     }

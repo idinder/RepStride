@@ -1,0 +1,51 @@
+warning: in the working copy of 'app/build.gradle.kts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/src/main/java/com/example/repstride/ActivityRecord.kt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/src/main/java/com/example/repstride/ActivityRecordCodec.kt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/src/main/java/com/example/repstride/CloudLocalStore.kt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/src/main/java/com/example/repstride/DashboardCalculator.kt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/src/main/java/com/example/repstride/FitnessCalculator.kt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/src/main/java/com/example/repstride/HistoryFragment.kt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/src/main/java/com/example/repstride/HistoryReader.kt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/src/main/java/com/example/repstride/HomeFragment.kt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/src/main/java/com/example/repstride/RepStridesWidgets.kt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/src/main/java/com/example/repstride/RestTimerController.kt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/src/main/java/com/example/repstride/RunRevision.kt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/src/main/java/com/example/repstride/StorageManager.kt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/src/main/java/com/example/repstride/WidgetData.kt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/src/main/java/com/example/repstride/WorkoutFragment.kt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/src/main/res/layout/fragment_history.xml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/src/main/res/layout/fragment_track.xml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/src/main/res/layout/item_rs_exercise.xml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/src/main/res/layout/item_rs_history.xml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/src/main/res/layout/item_rs_set.xml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'app/src/main/res/values/repstride_identity.xml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'firestore.rules', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'rules-tests/firestore.rules', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'rules-tests/firestore.test.mjs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'rules-tests/package.json', LF will be replaced by CRLF the next time Git touches it
+ app/build.gradle.kts                               |   4 [32m+[m[31m-[m
+ .../java/com/example/repstride/ActivityRecord.kt   |  26 [32m+[m[31m-[m
+ .../com/example/repstride/ActivityRecordCodec.kt   |  12 [32m+[m[31m-[m
+ .../java/com/example/repstride/CloudLocalStore.kt  |  11 [32m+[m
+ .../com/example/repstride/DashboardCalculator.kt   |  13 [32m+[m[31m-[m
+ .../com/example/repstride/FitnessCalculator.kt     |  20 [32m+[m[31m-[m
+ .../java/com/example/repstride/HistoryFragment.kt  |  65 [32m++[m[31m-[m
+ .../java/com/example/repstride/HistoryReader.kt    |  42 [32m+[m[31m-[m
+ .../java/com/example/repstride/HomeFragment.kt     | 126 [32m+++[m[31m--[m
+ .../com/example/repstride/RepStridesWidgets.kt     |   8 [32m+[m[31m-[m
+ .../com/example/repstride/RestTimerController.kt   |   4 [32m+[m
+ .../main/java/com/example/repstride/RunRevision.kt |   8 [32m+[m[31m-[m
+ .../java/com/example/repstride/StorageManager.kt   |  39 [32m+[m[31m-[m
+ .../main/java/com/example/repstride/WidgetData.kt  |  11 [32m+[m
+ .../java/com/example/repstride/WorkoutFragment.kt  | 546 [32m+++++++++++[m[31m----------[m
+ app/src/main/res/layout/fragment_history.xml       |  11 [32m+[m[31m-[m
+ app/src/main/res/layout/fragment_track.xml         |   6 [32m+[m[31m-[m
+ app/src/main/res/layout/item_rs_exercise.xml       |   7 [32m+[m[31m-[m
+ app/src/main/res/layout/item_rs_history.xml        |  12 [32m+[m[31m-[m
+ app/src/main/res/layout/item_rs_set.xml            |   5 [32m+[m
+ app/src/main/res/values/repstride_identity.xml     |   2 [32m+[m[31m-[m
+ firestore.rules                                    |  32 [32m+[m[31m-[m
+ rules-tests/firestore.rules                        |   9 [32m+[m[31m-[m
+ rules-tests/firestore.test.mjs                     |  27 [32m+[m
+ rules-tests/package.json                           |   5 [32m+[m
+ 25 files changed, 670 insertions(+), 381 deletions(-)

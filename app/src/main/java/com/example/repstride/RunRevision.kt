@@ -24,10 +24,16 @@ object RunRevision {
     }
     fun relation(local: ActivityRecord, remote: ActivityRecord): RevisionLineage.Relation {
         if (local == remote) return RevisionLineage.Relation.SAME
-        if (local.id != remote.id || !local.isRun || !remote.isRun) return RevisionLineage.Relation.CONFLICT
+        if (local.id != remote.id || local.isRun != remote.isRun) return RevisionLineage.Relation.CONFLICT
         val relation = RevisionLineage.compare(lineage(local), lineage(remote))
         // Same revision with different payload is corruption, not a tie to overwrite.
         return if (relation == RevisionLineage.Relation.SAME) RevisionLineage.Relation.CONFLICT else relation
+    }
+    fun editWorkout(original: ActivityRecord, result: WorkoutResult): ActivityRecord {
+        require(original.workout != null)
+        val validated = FitnessCalculator.analyzeWorkout(result.exercises.map { it.input },result.session)
+        if(original.workout==validated) return original
+        return original.copy(workout=validated,revisionTrail=lineage(original)+UUID.randomUUID().toString()).also { ActivityRecordCodec.encode(it) }
     }
     fun edit(original: ActivityRecord, result: RunResult, timestamp: Long): ActivityRecord {
         require(original.isRun)

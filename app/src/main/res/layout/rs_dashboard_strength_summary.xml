@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp"
+    app:cardBackgroundColor="@color/rs_card" app:cardCornerRadius="16dp" app:strokeColor="@color/rs_outline">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Strength this week" android:textStyle="bold" android:textSize="16sp" android:textColor="@color/rs_primary" />
+        <TextView android:id="@+id/rsHomeStrengthTotals" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:textSize="20sp" android:textStyle="bold" android:textColor="@color/rs_text" />
+        <TextView android:id="@+id/rsHomeStrengthHolds" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:textSize="13sp" android:textColor="@color/rs_text" />
+        <TextView android:id="@+id/rsHomeStrengthRir" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:textSize="13sp" android:textColor="@color/rs_text" />
+        <TextView android:id="@+id/rsHomeStrengthWeight" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:textSize="13sp" android:textColor="@color/rs_text" />
+        <TextView android:id="@+id/rsHomeStrengthLatest" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:textSize="13sp" android:textColor="@color/rs_muted" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/rsHomeStrengthAnalytics" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginTop="8dp" android:text="Strength analytics" android:textAllCaps="false" app:cornerRadius="12dp" app:icon="@drawable/rs_ic_weekly_activity" app:iconGravity="start" app:iconTint="@color/rs_primary" />
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

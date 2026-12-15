@@ -30,7 +30,11 @@ data class ExerciseInput(
     val targetSets: Int?,
     val targetReps: Int?,
     val actualReps: List<Int>, // Legacy field name: whole seconds for timed exercises.
-    val loadsCentiKg: List<Int?> = emptyList()
+    val loadsCentiKg: List<Int?> = emptyList(),
+    val rirBySet: List<Int?> = emptyList(),
+    val variation: String? = null,
+    val strengthTarget: StrengthTarget? = null,
+    val techniqueConsistent: Boolean? = null
 ) {
     val timed: Boolean get() = ExerciseUnits.timed(name)
     val unit: String get() = if (timed) "sec" else "reps"
@@ -38,7 +42,7 @@ data class ExerciseInput(
     val hasTarget get() = targetSets != null && targetReps != null
     fun setsText(): String = actualReps.mapIndexed { i, value ->
         val load = loadsCentiKg.getOrNull(i)
-        "$value ${if (perLeg) "reps/leg" else unit}" + (load?.let { " @ ${AddedLoad.text(it)} kg" } ?: " (load not logged)")
+        "$value ${if (perLeg) "reps/leg" else unit}" + (load?.let { " @ ${AddedLoad.text(it)} kg" } ?: " (load not logged)") + (rirBySet.getOrNull(i)?.let { " · ${if (it == 5) "5+" else it.toString()} RIR" } ?: "")
     }.joinToString("; ")
 }
 
@@ -50,7 +54,7 @@ data class ExerciseResult(val input: ExerciseInput) {
     val status: String get() = if (target > 0) FitnessCalculator.status(actual, target) else "Logged"
 }
 
-data class WorkoutResult(val exercises: List<ExerciseResult>) {
+data class WorkoutResult(val exercises: List<ExerciseResult>, val session: WorkoutSessionInfo? = null) {
     private val repExercises get() = exercises.filterNot { it.input.timed }
     private val holdExercises get() = exercises.filter { it.input.timed }
     val hasHolds get() = holdExercises.isNotEmpty()
@@ -88,7 +92,7 @@ data class WorkoutResult(val exercises: List<ExerciseResult>) {
 }
 
 object FitnessCalculator {
-    fun analyzeWorkout(inputs: List<ExerciseInput>): WorkoutResult {
+    fun analyzeWorkout(inputs: List<ExerciseInput>, session: WorkoutSessionInfo? = null): WorkoutResult {
         require(inputs.size in 1..10) { "Enter 1–10 exercises." }
         require(inputs.map { it.name.trim().lowercase() }.distinct().size == inputs.size) {
             "Each exercise must be unique."
@@ -100,10 +104,16 @@ object FitnessCalculator {
                     exercise.targetReps != null && exercise.targetReps in 1..ExerciseUnits.max(exercise.name)))
             require(exercise.loadsCentiKg.isEmpty() || exercise.loadsCentiKg.size == exercise.actualReps.size)
             require(exercise.loadsCentiKg.all { it == null || it in 0..AddedLoad.MAX })
+            require(exercise.rirBySet.isEmpty() || exercise.rirBySet.size == exercise.actualReps.size)
+            require(exercise.rirBySet.all { it == null || it in 0..5 })
+            require(!exercise.timed || exercise.rirBySet.all { it == null })
+            require(exercise.variation == null || (exercise.variation.isNotBlank() && exercise.variation == exercise.variation.trim() && exercise.variation.length <= 80))
+            exercise.strengthTarget?.validateFor(exercise.name)
             require(exercise.actualReps.size in 1..10)
             require(exercise.actualReps.all { it in 1..ExerciseUnits.max(exercise.name) })
         }
-        return WorkoutResult(inputs.map { ExerciseResult(it.copy(actualReps = it.actualReps.toList(), loadsCentiKg = if (it.loadsCentiKg.all { load -> load == null }) emptyList() else it.loadsCentiKg.toList())) })
+        return WorkoutResult(inputs.map { ExerciseResult(it.copy(actualReps = it.actualReps.toList(), loadsCentiKg = if (it.loadsCentiKg.all { load -> load == null }) emptyList() else it.loadsCentiKg.toList(),
+            rirBySet = if (it.rirBySet.all { r -> r == null }) emptyList() else it.rirBySet.toList())) }, session)
     }
 
     fun status(actual: Int, target: Int): String {

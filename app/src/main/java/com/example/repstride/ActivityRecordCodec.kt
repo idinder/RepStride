@@ -23,6 +23,7 @@ object ActivityRecordCodec {
             input.details?.let { put("runningDetails", RunningDetailsCodec.encode(it)) }
         } else {
             put("type", "workout")
+            record.workout!!.session?.let { put("workoutSession", StrengthDetailsCodec.encodeSession(it)) }
             val exercises = JSONArray()
             record.workout!!.exercises.forEach { result ->
                 val e = result.input
@@ -34,12 +35,13 @@ object ActivityRecordCodec {
                     if (e.loadsCentiKg.isNotEmpty()) put("loadsCentiKg", JSONArray().apply {
                         e.loadsCentiKg.forEach { put(it ?: JSONObject.NULL) }
                     })
+                    StrengthDetailsCodec.encodeExercise(this, e)
                 })
             }
             put("exercises", exercises)
         }
         if (record.revisionTrail.isNotEmpty()) put("revisionTrail", JSONArray().apply { record.revisionTrail.forEach { put(it) } })
-    }.also { if (record.run?.input?.details != null || record.revisionTrail.isNotEmpty()) require(it.toString().length <= 20000) { "Activity exceeds the existing cloud payload limit." } }
+    }.also { if (record.workout?.let { w -> w.session != null || w.exercises.any { e -> e.input.rirBySet.isNotEmpty() || e.input.variation != null || e.input.strengthTarget != null || e.input.techniqueConsistent != null } } == true || record.run?.input?.details != null || record.revisionTrail.isNotEmpty()) require(it.toString().length <= 20000) { "Activity exceeds the existing cloud payload limit." } }
 
     private fun optionalInt(obj: JSONObject, key: String): Int? = if (obj.isNull(key)) null else obj.getInt(key)
 
@@ -57,7 +59,6 @@ object ActivityRecordCodec {
                 if (obj.isNull("runningDetails")) null else RunningDetailsCodec.decode(obj.getJSONObject("runningDetails"))
             )), revisionTrail = trail)
             "workout" -> {
-                require(trail.isEmpty())
                 val array = obj.getJSONArray("exercises")
                 require(array.length() in 1..10)
                 val inputs = (0 until array.length()).map { i ->
@@ -68,10 +69,11 @@ object ActivityRecordCodec {
                         require(arr.length() == reps.length())
                         (0 until arr.length()).map { j -> if (arr.isNull(j)) null else arr.getInt(j) }
                     } else emptyList()
-                    ExerciseInput(e.getString("name"), optionalInt(e, "targetSets"), optionalInt(e, "targetReps"),
-                        (0 until reps.length()).map { reps.getInt(it) }, loads)
+                    StrengthDetailsCodec.decodeExercise(e, ExerciseInput(e.getString("name"), optionalInt(e, "targetSets"), optionalInt(e, "targetReps"),
+                        (0 until reps.length()).map { reps.getInt(it) }, loads))
                 }
-                ActivityRecord(id, time, workout = FitnessCalculator.analyzeWorkout(inputs))
+                ActivityRecord(id, time, workout = FitnessCalculator.analyzeWorkout(inputs,
+                    if (obj.isNull("workoutSession")) null else StrengthDetailsCodec.decodeSession(obj.getJSONObject("workoutSession"))), revisionTrail = trail)
             }
             else -> error("Unknown activity type.")
         }

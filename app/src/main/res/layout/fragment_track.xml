@@ -1,14 +1,22 @@
 <?xml version='1.0' encoding='utf-8'?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:id="@+id/rsTrackScroll" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true" android:clipToPadding="false">
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
+    <LinearLayout android:id="@+id/rsFocusNavigation" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingStart="16dp" android:paddingEnd="16dp" android:visibility="gone" android:background="@color/rs_card">
+        <TextView android:id="@+id/rsFocusTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/rs_primary" android:textStyle="bold" android:textSize="16sp" android:paddingTop="6dp"/>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:baselineAligned="false" ><com.google.android.material.button.MaterialButton android:id="@+id/rsFocusBack" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="0dp" android:layout_height="wrap_content" android:minHeight="48dp" android:minWidth="48dp" android:textAllCaps="false" android:text="All exercises" android:layout_weight="2"/><com.google.android.material.button.MaterialButton android:id="@+id/rsFocusPrevious" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minHeight="48dp" android:minWidth="48dp" android:textAllCaps="false" android:text="‹" android:contentDescription="Previous exercise"/><com.google.android.material.button.MaterialButton android:id="@+id/rsFocusNext" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minHeight="48dp" android:minWidth="48dp" android:textAllCaps="false" android:text="›" android:contentDescription="Next exercise"/></LinearLayout>
+    </LinearLayout>
+    <ScrollView android:id="@+id/rsTrackScroll" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:fillViewport="true" android:clipToPadding="false">
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="20dp" android:focusableInTouchMode="true">
+        <LinearLayout android:id="@+id/rsWorkoutOverview" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:accessibilityHeading="true" android:text="Log workout" android:textSize="30sp" android:textColor="@color/rs_text" android:textStyle="bold" />
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="CALISTHENICS" android:textSize="13sp" android:textColor="@color/rs_primary" android:textStyle="bold" android:layout_marginTop="6dp" />
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Record actual reps or hold seconds. Added weight is optional. For split squats, enter equal reps per leg." android:textSize="14sp" android:textColor="@color/rs_muted" android:layout_marginTop="8dp" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Log each set, then mark it done. For split squats, enter equal reps per leg." android:textSize="14sp" android:textColor="@color/rs_muted" android:layout_marginTop="8dp" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/rsWorkoutStrengthAnalytics" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="Strength analytics" android:textAllCaps="false" app:icon="@drawable/rs_ic_weekly_activity" />
+        <include layout="@layout/rs_strength_session_header" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/rsStrengthEditor" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
         <include layout="@layout/item_rs_rest_timer" />
+        <CheckBox android:id="@+id/rsAutoRest" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="Auto-start rest after completing a set" android:textColor="@color/rs_text"/>
         <LinearLayout android:id="@+id/rsExercises" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
-        <com.google.android.material.button.MaterialButton android:id="@+id/rsAddExercise" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="+ Add exercise" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_marginTop="12dp" />
-        <com.google.android.material.button.MaterialButton android:id="@+id/rsAnalyzeWorkout" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="Review workout" android:layout_marginTop="8dp" />
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/rsWorkoutMessage" android:textSize="14sp" android:visibility="gone" android:accessibilityLiveRegion="polite" android:textColor="?attr/colorError" />
         <com.google.android.material.card.MaterialCardView android:id="@+id/rsWorkoutReport" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" app:cardBackgroundColor="@color/rs_card" app:cardCornerRadius="16dp" app:strokeColor="@color/rs_outline" android:visibility="gone">
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:accessibilityHeading="true" android:text="Workout report" android:textSize="22sp" android:textColor="@color/rs_text" android:textStyle="bold" />
@@ -22,5 +30,17 @@
                 <TextView android:id="@+id/rsWorkoutSaveFeedback" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/rs_muted" android:textSize="13sp" android:accessibilityLiveRegion="polite" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
     </LinearLayout>
-</ScrollView>
+    </ScrollView>
+    <LinearLayout android:id="@+id/rsWorkoutFooter" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingTop="6dp" android:paddingBottom="8dp" android:background="@color/rs_card" android:elevation="4dp">
+        <TextView android:id="@+id/rsWorkoutMessage" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="14sp" android:visibility="gone" android:accessibilityLiveRegion="polite" android:textColor="@color/rs_text" />
+        <TextView android:id="@+id/rsQuickRestStatus" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/rs_primary" android:textSize="13sp" android:visibility="gone"/>
+        <TextView android:id="@+id/rsCompactProgress" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="13sp" android:textStyle="bold" android:textColor="@color/rs_primary" />
+        <ProgressBar android:id="@+id/rsCompactProgressBar" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="6dp" android:progressTint="@color/rs_primary" android:progressBackgroundTint="@color/rs_outline" android:importantForAccessibility="no" />
+        <LinearLayout android:id="@+id/rsWorkoutActions" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+            <com.google.android.material.button.MaterialButton android:id="@+id/rsAddExercise" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:minHeight="48dp" android:text="+ Exercise" android:textAllCaps="false" android:layout_marginEnd="8dp" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/rsAnalyzeWorkout" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:minHeight="48dp" android:text="Review workout" android:textAllCaps="false" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:id="@+id/rsSessionHeader" android:layout_marginTop="12dp">
+    <TextView android:id="@+id/rsSessionStatus" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/rs_primary" android:textStyle="bold" android:accessibilityLiveRegion="polite" android:text="Workout draft" />
+    <com.google.android.material.button.MaterialButton android:id="@+id/rsStrengthTemplates" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="Workout templates" />
+    <com.google.android.material.button.MaterialButton android:id="@+id/rsSessionDetailsToggle" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:gravity="start|center_vertical" android:textAllCaps="false" android:text="Session details" app:icon="@drawable/rs_ic_expand_more" app:iconGravity="end" />
+    <LinearLayout android:id="@+id/rsSessionFields" android:visibility="gone" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+        <com.google.android.material.button.MaterialButton android:id="@+id/rsSessionDate" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Session type" android:textColor="@color/rs_muted" android:labelFor="@+id/rsSessionKind" />
+        <Spinner android:id="@id/rsSessionKind" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:background="@drawable/rs_dropdown_field" android:backgroundTint="@null" android:paddingStart="14dp" android:paddingEnd="40dp" android:popupBackground="@drawable/rs_dropdown_popup" />
+        <com.google.android.material.textfield.TextInputLayout style="@style/Widget.Material3.TextInputLayout.OutlinedBox" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:hint="Session name">
+            <com.google.android.material.textfield.TextInputEditText android:id="@+id/rsSessionName" android:layout_width="match_parent" android:layout_height="wrap_content" android:singleLine="true" android:maxLength="100" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <com.google.android.material.button.MaterialButton android:id="@+id/rsSessionOptions" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Optional session details" />
+        <LinearLayout android:id="@+id/rsSessionOptional" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+            <com.google.android.material.textfield.TextInputLayout style="@style/Widget.Material3.TextInputLayout.OutlinedBox" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="Duration (minutes)">
+                <com.google.android.material.textfield.TextInputEditText android:id="@+id/rsSessionDuration" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" android:maxLength="4" />
+            </com.google.android.material.textfield.TextInputLayout>
+            <com.google.android.material.textfield.TextInputLayout style="@style/Widget.Material3.TextInputLayout.OutlinedBox" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="Session RPE (1–10)">
+                <com.google.android.material.textfield.TextInputEditText android:id="@+id/rsSessionRpe" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" android:maxLength="2" />
+            </com.google.android.material.textfield.TextInputLayout>
+            <com.google.android.material.textfield.TextInputLayout style="@style/Widget.Material3.TextInputLayout.OutlinedBox" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="Bodyweight (kg)">
+                <com.google.android.material.textfield.TextInputEditText android:id="@+id/rsSessionBodyweight" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="numberDecimal" android:maxLength="8" />
+            </com.google.android.material.textfield.TextInputLayout>
+            <com.google.android.material.textfield.TextInputLayout style="@style/Widget.Material3.TextInputLayout.OutlinedBox" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="Session notes">
+                <com.google.android.material.textfield.TextInputEditText android:id="@+id/rsSessionNotes" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="textMultiLine" android:maxLength="1000" android:minLines="2" />
+            </com.google.android.material.textfield.TextInputLayout>
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+        <com.google.android.material.button.MaterialButton android:id="@+id/rsSessionPause" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="Pause" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/rsSessionNew" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="New session" android:layout_marginStart="8dp" />
+    </LinearLayout>
+</LinearLayout>

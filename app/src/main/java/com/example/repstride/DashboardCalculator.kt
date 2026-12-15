@@ -11,7 +11,8 @@ data class DashboardSummary(
     val workoutSessions: Int, val sets: Int, val durationSeconds: Int,
     val longestRun: ActivityRecord?, val fastestRun: ActivityRecord?,
     val exerciseBests: List<ExerciseBest>, val recent: List<ActivityRecord>,
-    val hybrid: HybridWeek = HybridWeek()
+    val hybrid: HybridWeek = HybridWeek(),
+    val strength: WeeklyStrength = WeeklyStrength()
 ) {
     val distanceCentiKm get() = days.sumOf { it.distanceCentiKm }
     val distanceKm get() = distanceCentiKm / 100.0
@@ -29,13 +30,14 @@ object DashboardCalculator {
 
 /** Feed newest-first, using the same ordering as Room history. Retains only seven days,
  * three recent records, two run bests and per-exercise maxima, not lifetime JSON. */
-class DashboardAccumulator(now: Long, zone: TimeZone = TimeZone.getDefault()) {
+class DashboardAccumulator(now: Long, zone: TimeZone = TimeZone.getDefault(), private val includeRecords: Boolean = true) {
     private val range = WidgetData.week(now, zone)
     private val boundaries = (0..7).map { offset -> Calendar.getInstance(zone).apply {
         timeInMillis = range.from; add(Calendar.DAY_OF_MONTH, offset)
     }.timeInMillis }
     private val days = Array(7) { DailyActivity(boundaries[it]) }
     private val hybrid = HybridWeekAccumulator(now, boundaries)
+    private val strength = WeeklyStrengthAccumulator()
     private var sessions = 0; private var runSessions = 0; private var workoutSessions = 0
     private var sets = 0; private var duration = 0
     private var longest: ActivityRecord? = null; private var fastest: ActivityRecord? = null
@@ -47,11 +49,11 @@ class DashboardAccumulator(now: Long, zone: TimeZone = TimeZone.getDefault()) {
         val run = record.run
         val workout = record.workout
         // Keep the historical dashboard's run/walk personal-best semantics for compatibility.
-        if (run != null) {
+        if (includeRecords && run != null) {
             if (longest == null || run.input.distanceCentiKm > longest!!.run!!.input.distanceCentiKm) longest = record
             if (fastest == null || run.paceSeconds < fastest!!.run!!.paceSeconds) fastest = record
         }
-        workout?.exercises?.forEach { e ->
+        if (includeRecords) workout?.exercises?.forEach { e ->
             val key = e.input.name.trim().lowercase(Locale.ROOT)
             val prior = bests[key]
             val single = (e.input.actualReps.maxOrNull() ?: 0) * if (e.input.perLeg) 2 else 1
@@ -66,7 +68,8 @@ class DashboardAccumulator(now: Long, zone: TimeZone = TimeZone.getDefault()) {
         sessions++
         if (run != null) { runSessions++; duration += run.durationSeconds } else { workoutSessions++; sets += workout?.sets ?: 0 }
         hybrid.accept(record, index)
+        strength.accept(record)
     }
     fun finish() = DashboardSummary(days.toList(), sessions, runSessions, workoutSessions, sets, duration,
-        longest, fastest, bests.values.sortedBy { it.name.lowercase(Locale.ROOT) }, recent.toList(), hybrid.finish())
+        longest, fastest, bests.values.sortedBy { it.name.lowercase(Locale.ROOT) }, recent.toList(), hybrid.finish(), strength.finish())
 }

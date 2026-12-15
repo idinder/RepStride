@@ -29,6 +29,17 @@ class CloudLocalStore(private val db: RepStrideDatabase, private val owner: Stri
         updated
     }
 
+    suspend fun editWorkout(original: ActivityRecord, result: WorkoutResult): ActivityRecord = db.withTransaction {
+        val existing=dao.find(owner,original.id)?.let(::decode)
+        check(existing==original && dao.deletionCount(owner,original.id)==0) { "Activity changed or was deleted. Reopen History before editing." }
+        val updated=RunRevision.editWorkout(original,result)
+        if(updated!=original) {
+            update(updated)
+            if(owner!="guest") SyncJournal(db,owner).changed()
+        }
+        updated
+    }
+
     private suspend fun update(record: ActivityRecord) {
         val row = row(record)
         check(dao.updateActivity(owner, row.recordId, row.savedAt, row.payloadJson) == 1)

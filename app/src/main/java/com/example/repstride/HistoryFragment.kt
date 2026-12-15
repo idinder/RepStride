@@ -84,6 +84,7 @@ class HistoryFragment : Fragment(R.layout.fragment_history) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         view.findViewById<MaterialButton>(R.id.rsHistoryAnalytics).setOnClickListener { RunningProgressDialog.open(parentFragmentManager) }
+        view.findViewById<MaterialButton>(R.id.rsHistoryStrengthAnalytics).setOnClickListener { StrengthProgressDialog.open(parentFragmentManager) }
         storage = StorageManager(requireContext())
         pendingRecordId = if (arguments?.getString(ARG_RECORD_OWNER) == storage.owner) {
             if (savedInstanceState == null) arguments?.getString(ARG_RECORD_ID)
@@ -293,7 +294,7 @@ class HistoryFragment : Fragment(R.layout.fragment_history) {
         page.records.forEach { record ->
             val card = layoutInflater.inflate(R.layout.item_rs_history, list, false)
             card.isSaveFromParentEnabled = false
-            card.findViewById<TextView>(R.id.rsHistoryDate).text = date(record)
+            card.findViewById<TextView>(R.id.rsHistoryDate).text = (if(record.workout!=null) "STRENGTH" else "RUN / WALK") + " · " + date(record)
             card.findViewById<TextView>(R.id.rsHistoryTitle).text = record.title
             card.findViewById<TextView>(R.id.rsHistorySummary).text = record.run?.let(RunningSessionReport::summary) ?: record.summary
             card.findViewById<MaterialButton>(R.id.rsHistoryOpen).apply {
@@ -319,6 +320,21 @@ class HistoryFragment : Fragment(R.layout.fragment_history) {
                                     .setMessage("Your history could not be updated. Please try again.").setPositiveButton("OK", null).show()
                             }
                         }.show()
+                }
+            }
+            if(record.workout!=null) {
+                val ui=StrengthHistoryViews(requireContext())
+                val area=ui.column().apply { visibility=View.GONE }
+                val parent=card.findViewById<TextView>(R.id.rsHistoryTitle).parent as LinearLayout
+                val toggle=ui.exerciseToggle("Show exercises · ${record.workout.exercises.size}")
+                ui.updateExerciseToggle(toggle,"Show exercises · ${record.workout.exercises.size}",false)
+                val position=parent.indexOfChild(card.findViewById<TextView>(R.id.rsHistorySummary))+1
+                parent.addView(toggle,position);parent.addView(area,position+1)
+                toggle.setOnClickListener {
+                    val show=area.visibility!=View.VISIBLE
+                    if(show&&area.childCount==0)ui.exercises(area,record.workout)
+                    area.visibility=if(show)View.VISIBLE else View.GONE
+                    ui.updateExerciseToggle(toggle,if(show)"Hide exercises" else "Show exercises · ${record.workout.exercises.size}",show)
                 }
             }
             list.addView(card)
@@ -414,10 +430,49 @@ class HistoryFragment : Fragment(R.layout.fragment_history) {
                 showRunDetails(record, previous, comparison)
                 return@launch
             }
-            activeDialog = MaterialAlertDialogBuilder(requireContext()).setTitle(record.title)
-                .setMessage("${date(record)}\n\n${record.details()}\n\nPrevious performance\n$comparison")
-                .setNeutralButton("Share") { _, _ -> if (ActiveProfile.key() == storage.owner) ShareManager.send(requireContext(), ShareText.activity(record)) }
-                .setPositiveButton("Close", null).show()
+            val ui=StrengthHistoryViews(requireContext())
+            val visuals=StrengthVisuals(requireContext())
+            val scroll=ScrollView(requireContext());val content=ui.column().apply{setPadding(visuals.dp(16),visuals.dp(8),visuals.dp(16),visuals.dp(16))};scroll.addView(content)
+            content.addView(visuals.muted(date(record)))
+            val equivalent=try { storage.previousStrengthSession(record) } catch(e:CancellationException){throw e} catch(_:Exception){null}
+            if(ActiveProfile.key()!=storage.owner || !isResumed)return@launch
+            ui.report(record,comparison,listOfNotNull(equivalent),content)
+            ui.reportActions(content,{editStrength(record,true)},{editStrength(record,false)},{repeatStrength(record)},{if(ActiveProfile.key()==storage.owner)ShareManager.send(requireContext(),ShareText.activity(record))})
+            activeDialog=MaterialAlertDialogBuilder(requireContext()).setTitle(record.title).setView(scroll).setPositiveButton("Close",null).show()
         }
+    }
+    private fun editStrength(record:ActivityRecord,renameOnly:Boolean) {
+        if(ActiveProfile.key()!=storage.owner)return
+        activeDialog?.dismiss()
+        activeDialog=StrengthHistoryViews(requireContext()).edit(record,renameOnly) { result ->
+            viewLifecycleOwner.lifecycleScope.launch {
+                try {
+                    if(ActiveProfile.key()!=storage.owner)return@launch
+                    storage.editWorkout(record,result)
+                    if(ActiveProfile.key()==storage.owner) view?.let { resetPage(it) }
+                } catch(e:CancellationException){throw e} catch(e:Exception){
+                    if(isAdded&&ActiveProfile.key()==storage.owner)activeDialog=MaterialAlertDialogBuilder(requireContext()).setTitle("Could not save edit").setMessage(e.message?:"Reopen History and retry.").setPositiveButton("OK",null).show()
+                }
+            }
+        }
+    }
+    private fun repeatStrength(record:ActivityRecord) {
+        if(ActiveProfile.key()!=storage.owner)return
+        activeDialog?.dismiss()
+        val draftStore=StrengthDraftStore(requireContext(),storage.owner)
+        val next=try { StrengthHistory.repeat(record) } catch(e:Exception){
+            activeDialog=MaterialAlertDialogBuilder(requireContext()).setTitle("Cannot repeat workout").setMessage(e.message).setPositiveButton("OK",null).show();return
+        }
+        // Do not overwrite an unfinished workout silently, even if its data is unreadable.
+        val existing=runCatching{draftStore.load()}
+        if(existing.isFailure){activeDialog=MaterialAlertDialogBuilder(requireContext()).setTitle("Draft unavailable").setMessage("Open Track to review or recover the existing draft first.").setPositiveButton("OK",null).show();return}
+        fun start() {
+            if(ActiveProfile.key()!=storage.owner)return
+            val ok=runCatching { draftStore.save(next,true) }.getOrDefault(false)
+            if(ok)(activity as? MainActivity)?.openTrack(false)
+            else activeDialog=MaterialAlertDialogBuilder(requireContext()).setTitle("Could not save draft").setPositiveButton("OK",null).show()
+        }
+        if(existing.getOrNull()!=null)activeDialog=MaterialAlertDialogBuilder(requireContext()).setTitle("Replace unfinished draft?").setMessage("This replaces only your unfinished local workout, not saved history. Actual measurements will start blank.").setNegativeButton("Cancel",null).setPositiveButton("Replace draft"){_,_->start()}.show()
+        else start()
     }
 }

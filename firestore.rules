@@ -14,18 +14,61 @@ service cloud.firestore {
     }
     function live(d) {
       return d.keys().hasAll(['schemaVersion', 'deleted', 'savedAt', 'payloadJson'])
-        && d.keys().hasOnly(['schemaVersion', 'deleted', 'savedAt', 'payloadJson'])
+        && d.keys().hasOnly(['schemaVersion', 'deleted', 'savedAt', 'payloadJson', 'revisionTrail'])
         && d.schemaVersion == 1 && d.deleted == false
         && d.savedAt is int && d.savedAt > 0
-        && d.payloadJson is string && d.payloadJson.size() <= 20000;
+        && d.payloadJson is string && d.payloadJson.size() <= 20000
+        && (!('revisionTrail' in d) || validRevision(d));
+    }
+    // Activity payload is a string; validate the canonical run prefix, lineage and envelope.
+    // Full payload validation and exact ancestry are also checked by the app.
+    function runPayload(d) {
+      return d.payloadJson.matches('^[{]"id":"[A-Za-z0-9_-]+","timestamp":[0-9]+,"type":"run",.*[}]$');
+    }
+    function workoutPayload(d) {
+      return d.payloadJson.matches('^[{]"id":"[A-Za-z0-9_-]+","timestamp":[0-9]+,"type":"workout",.*[}]$');
+    }
+    function validRevision(d) {
+      let trail = d.revisionTrail;
+      return (runPayload(d) || workoutPayload(d)) && trail is list && trail.size() >= 2 && trail.size() <= 128
+        && trail.toSet().size() == trail.size()
+        && trail[0] is string && trail[0].matches('^[a-f0-9]{64}$')
+        && trail[trail.size()-1] is string && trail[trail.size()-1].matches('^[a-f0-9-]{36}$');
+    }
+    function advances(old, next) {
+      let before = old.get('revisionTrail', []);
+      let after = next.get('revisionTrail', []);
+      return live(old) && live(next) && ((runPayload(old) && runPayload(next)) || (workoutPayload(old) && workoutPayload(next))) && validRevision(next)
+        && after.size() > before.size()
+        && (before.size() == 0 || after[0:before.size()] == before);
     }
     match /users/{uid}/activities/{id} {
       allow read: if owns(uid);
       allow create: if owns(uid) && validId(id)
         && (live(request.resource.data) || tombstone(request.resource.data));
-      // Existing live data is immutable; deletion permanently replaces it with a marker.
+      // Only forward same-type activity revisions or permanent tombstones may replace live data.
       allow update: if owns(uid) && validId(id)
-        && (request.resource.data == resource.data || tombstone(request.resource.data));
+        && (request.resource.data == resource.data || tombstone(request.resource.data)
+            || advances(resource.data, request.resource.data));
+      allow delete: if false;
+    }
+    function templateId(id) {
+      return id.matches('^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$');
+    }
+    function templateEnvelope(d) {
+      return d.keys().hasAll(['schemaVersion','revision','deleted']) && d.schemaVersion == 1
+        && d.revision is int && d.revision > 0 && d.deleted is bool
+        && ((d.deleted == true && d.keys().hasOnly(['schemaVersion','revision','deleted']))
+          || (d.deleted == false && d.keys().hasOnly(['schemaVersion','revision','deleted','payloadJson'])
+            && d.payloadJson is string && d.payloadJson.size() <= 20000));
+    }
+    match /users/{uid}/templates/{id} {
+      allow read: if owns(uid);
+      allow create: if owns(uid) && templateId(id) && templateEnvelope(request.resource.data)
+        && request.resource.data.revision == 1;
+      allow update: if owns(uid) && templateId(id) && templateEnvelope(request.resource.data)
+        && (request.resource.data == resource.data || (resource.data.deleted == false
+          && request.resource.data.revision == resource.data.revision + 1));
       allow delete: if false;
     }
     // All other paths are denied until explicitly implemented.

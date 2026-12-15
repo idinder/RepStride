@@ -35,14 +35,23 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         refreshProfile()
+        RestAlerts.onReturnToApp(applicationContext, ActiveProfile.key())
         SyncScheduler.activate(applicationContext)
         handleWidgetIntent()
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 48104) RestAlerts.refresh(applicationContext, ActiveProfile.key())
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) handleWidgetIntent()
+        if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+            RestAlerts.onReturnToApp(applicationContext, ActiveProfile.key())
+            handleWidgetIntent()
+        }
     }
 
     private fun handleWidgetIntent() {
@@ -63,7 +72,9 @@ class MainActivity : AppCompatActivity() {
     private fun refreshProfile() {
         val current = ActiveProfile.key()
         if (current == shownOwner || supportFragmentManager.isStateSaved) return
+        RestAlerts.clear(applicationContext, shownOwner)
         shownOwner = current
+        RestAlerts.refresh(applicationContext, current)
         // Recreate the current destination so previous-account views and drafts are discarded.
         showScreen(bottomNavigation.selectedItemId, force = true)
     }

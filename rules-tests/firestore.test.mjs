@@ -134,3 +134,41 @@ test('R22 edited offline creation and repeated upload allowed',async()=>{
   await assertSucceeds(setDoc(ref('alice'),data));
   assert.equal((await assertSucceeds(getDocs(list('alice','alice')))).size,1);
 });
+
+const strength = (reps=10, trail=[]) => ({schemaVersion:1, deleted:false, savedAt:live.savedAt,
+  payloadJson:JSON.stringify({id:'sample-1',timestamp:live.savedAt,type:'workout',exercises:[{name:'Push-up',reps:[reps]}],...(trail.length?{revisionTrail:trail}:{})}),
+  ...(trail.length?{revisionTrail:trail}:{})});
+test('R23 forward strength edit permitted',async()=>{
+  await assertSucceeds(setDoc(ref('alice'),strength()));
+  await assertSucceeds(setDoc(ref('alice'),strength(12,[baseTrail,revA])));
+  await assertSucceeds(setDoc(ref('alice'),strength(13,[baseTrail,revA,revB])));
+  await assertFails(setDoc(ref('alice'),strength(12,[baseTrail,revA])));
+});
+test('R24 conflicting strength branches denied',async()=>{
+  await assertSucceeds(setDoc(ref('alice'),strength(12,[baseTrail,revA])));
+  await assertFails(setDoc(ref('alice'),strength(13,[baseTrail,revB])));
+});
+test('R25 cannot convert run to strength revision',async()=>{
+  await assertSucceeds(setDoc(ref('alice'),run()));
+  await assertFails(setDoc(ref('alice'),strength(12,[baseTrail,revA])));
+});
+test('R26 deleted strength cannot resurrect',async()=>{
+  await assertSucceeds(setDoc(ref('alice'),strength()));
+  await assertSucceeds(setDoc(ref('alice'),tomb));
+  await assertFails(setDoc(ref('alice'),strength(12,[baseTrail,revA])));
+});
+test('R27 other account cannot edit strength',async()=>{
+  await assertSucceeds(setDoc(ref('alice'),strength()));
+  await assertFails(setDoc(ref('bob'),strength(12,[baseTrail,revA])));
+});
+
+const templateId='11111111-1111-4111-8111-111111111111';
+const tr=(uid,owner='alice',id=templateId)=>doc(db(uid),'users',owner,'templates',id);
+const plan=(revision=1)=>({schemaVersion:1,revision,deleted:false,payloadJson:'{"synthetic":true}'});
+const planTomb=(revision)=>({schemaVersion:1,revision,deleted:true});
+test('T01 owner create read list template',async()=>{await assertSucceeds(setDoc(tr('alice'),plan()));await assertSucceeds(getDoc(tr('alice')));await assertSucceeds(getDocs(collection(db('alice'),'users','alice','templates')));});
+test('T02 isolate templates by owner',async()=>{await assertSucceeds(setDoc(tr('alice'),plan()));await assertFails(getDoc(tr('bob')));await assertFails(getDocs(collection(db('bob'),'users','alice','templates')));await assertFails(setDoc(tr('bob'),plan(2)));await assertFails(getDoc(tr(null)));});
+test('T03 reject invalid template envelope',async()=>{for(const v of [plan(2),{...plan(),deleted:'false'},{...plan(),payloadJson:42},{...plan(),payloadJson:'x'.repeat(20001)},{...plan(),extra:true}])await assertFails(setDoc(tr('alice'),v));await assertFails(setDoc(tr('alice','alice','bad'),plan()));});
+test('T04 forward revisions only',async()=>{await assertSucceeds(setDoc(tr('alice'),plan()));await assertSucceeds(setDoc(tr('alice'),plan()));await assertFails(setDoc(tr('alice'),{...plan(),payloadJson:'changed'}));await assertFails(setDoc(tr('alice'),plan(3)));await assertSucceeds(setDoc(tr('alice'),plan(2)));await assertFails(setDoc(tr('alice'),plan()));});
+test('T05 permanent tombstone',async()=>{await assertSucceeds(setDoc(tr('alice'),plan()));await assertSucceeds(setDoc(tr('alice'),planTomb(2)));await assertSucceeds(setDoc(tr('alice'),planTomb(2)));await assertFails(setDoc(tr('alice'),plan(3)));await assertFails(deleteDoc(tr('alice')));});
+test('T06 deletion before first upload allowed',async()=>{await assertSucceeds(setDoc(tr('alice'),planTomb(1)));await assertFails(setDoc(tr('alice'),plan(2)));});

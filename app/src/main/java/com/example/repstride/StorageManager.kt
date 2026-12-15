@@ -21,9 +21,9 @@ class StorageManager(context: Context, val owner: String = ActiveProfile.key()) 
         ActiveProfile.requireCurrent(owner)
     }
 
-    suspend fun dashboard(now: Long = System.currentTimeMillis(), zone: java.util.TimeZone = java.util.TimeZone.getDefault()): DashboardSummary = withContext(Dispatchers.IO) {
+    suspend fun dashboard(now: Long = System.currentTimeMillis(), zone: java.util.TimeZone = java.util.TimeZone.getDefault(), weeklyOnly: Boolean = false): DashboardSummary = withContext(Dispatchers.IO) {
         prepareHistory()
-        HistoryReader(db, owner).dashboard(now, zone).also { ActiveProfile.requireCurrent(owner) }
+        HistoryReader(db, owner).dashboard(now, zone, weeklyOnly).also { ActiveProfile.requireCurrent(owner) }
     }
 
     suspend fun load(): List<ActivityRecord> = withContext(Dispatchers.IO) {
@@ -44,10 +44,20 @@ class StorageManager(context: Context, val owner: String = ActiveProfile.key()) 
         HistoryReader(db, owner).runningProgress(range, now, zone, type, group).also { ActiveProfile.requireCurrent(owner) }
     }
 
+    suspend fun strengthProgress(range: HistoryRange, zone: java.util.TimeZone, key: StrengthExerciseKey?, load: Int?): StrengthProgressSnapshot = withContext(Dispatchers.IO) {
+        prepareHistory()
+        HistoryReader(db, owner).strengthProgress(range, zone, key, load).also { ActiveProfile.requireCurrent(owner) }
+    }
+
     suspend fun previousFor(record: ActivityRecord): List<ActivityRecord> = withContext(Dispatchers.IO) {
         ActiveProfile.requireCurrent(owner)
         migration.migrate()
         HistoryReader(db, owner).previous(record).also { ActiveProfile.requireCurrent(owner) }
+    }
+
+    suspend fun previousStrengthSession(record: ActivityRecord): ActivityRecord? = withContext(Dispatchers.IO) {
+        prepareHistory()
+        HistoryReader(db,owner).previousStrengthSession(record).also { ActiveProfile.requireCurrent(owner) }
     }
 
     suspend fun save(record: ActivityRecord): Boolean = withContext(Dispatchers.IO) {
@@ -60,6 +70,25 @@ class StorageManager(context: Context, val owner: String = ActiveProfile.key()) 
         }
     }
 
+    /** Read-only recovery check for an interrupted named-session save. */
+    suspend fun savedSession(id: String): ActivityRecord? = withContext(Dispatchers.IO) {
+        prepareHistory()
+        db.activities().find(owner,id)?.let { CloudLocalStore.decode(it) }.also { ActiveProfile.requireCurrent(owner) }
+    }
+
+    /** Preserve the selected activity timestamp and stable draft ID on retries. */
+    suspend fun saveWorkoutSession(record: ActivityRecord): Boolean = withContext(Dispatchers.IO) {
+        require(record.workout?.session != null)
+        prepareHistory()
+        ActiveProfile.requireCurrent(owner)
+        val ok = cloudLocal.save(record)
+        val saved = db.activities().find(owner,record.id)?.let { CloudLocalStore.decode(it) }
+        if (ok && saved == record) {
+            SyncScheduler.request(app,owner); WidgetRefresh.request(app)
+            true
+        } else false
+    }
+
     suspend fun editRun(original: ActivityRecord, result: RunResult): ActivityRecord = withContext(Dispatchers.IO) {
         ActiveProfile.requireCurrent(owner)
         migration.migrate()
@@ -68,6 +97,12 @@ class StorageManager(context: Context, val owner: String = ActiveProfile.key()) 
         cloudLocal.edit(original, result, timestamp).also {
             SyncScheduler.request(app, owner); WidgetRefresh.request(app)
         }
+    }
+
+    suspend fun editWorkout(original: ActivityRecord,result: WorkoutResult): ActivityRecord = withContext(Dispatchers.IO) {
+        prepareHistory()
+        ActiveProfile.requireCurrent(owner)
+        cloudLocal.editWorkout(original,result).also { SyncScheduler.request(app,owner); WidgetRefresh.request(app) }
     }
 
     suspend fun delete(id: String): Boolean = withContext(Dispatchers.IO) {

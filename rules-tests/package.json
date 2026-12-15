@@ -6,5 +6,10 @@
   "scripts": {
     "test": "node --test firestore.test.mjs",
     "test:emulator": "firebase emulators:exec --only firestore --project demo-repstride-rules \"npm test\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "firebase": "^13.5.0",
+    "firebase-tools": "^15.39.0"
   }
 }

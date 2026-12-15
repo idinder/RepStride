@@ -1,0 +1,35 @@
+package com.example.repstride
+import java.util.TimeZone
+object StrengthFoundationChecks {
+    private val zone = TimeZone.getTimeZone("Asia/Kuala_Lumpur")
+    private val monday = HistoryDay(2026,12,14).calendar(zone).timeInMillis
+    private val target = StrengthTarget(3,8,12,1,2,120)
+    private fun input(reps: List<Int> = listOf(12,12,12), load: List<Int?> = listOf(0,0,0), rir: List<Int?> = listOf(2,1,1)) = ExerciseInput("Push-up",null,null,reps,load,rir,strengthTarget=target,techniqueConsistent=true)
+    private fun workout(e: ExerciseInput,id:String="a",date:Long=monday,s:WorkoutSessionInfo?=null) = ActivityRecord(id,date,workout=FitnessCalculator.analyzeWorkout(listOf(e),s))
+    private fun rejects(f:()->Unit) { check(runCatching(f).exceptionOrNull() is IllegalArgumentException) }
+    fun cases():List<Pair<String,()->Unit>> = listOf(
+        "legacy identity and absent RIR" to { val r=workout(ExerciseInput("Pull-up",2,8,listOf(7,6)),"old");check(r.workoutSessionId=="old" && r.title=="Pull-up" && r.workout!!.session==null && r.workout.exercises.single().input.rirBySet.isEmpty() && r.workout.actual==13) },
+        "multi-exercise session" to { val r=ActivityRecord("one",monday,workout=FitnessCalculator.analyzeWorkout(listOf(input(),ExerciseInput("Plank",null,null,listOf(45,60))),WorkoutSessionInfo("AM Monday",WorkoutSessionKind.AM)));check(r.title=="AM Monday" && r.workoutSessionId=="one" && r.workout!!.sets==5 && r.workout.actual==36 && r.workout.holdSeconds==105) },
+        "local calendar names" to { check(WorkoutSessionInfo.suggestedName(WorkoutSessionKind.AM,monday,zone)=="AM Monday");check(WorkoutSessionInfo.suggestedName(WorkoutSessionKind.PM,monday,zone)=="PM Monday");check(WorkoutSessionInfo.suggestedName(WorkoutSessionKind.FULL,monday,zone)=="FULL Monday");check(WorkoutSessionInfo.suggestedName(WorkoutSessionKind.CUSTOM,monday,zone)==null);check(WorkoutSessionInfo.suggestedName(WorkoutSessionKind.AM,monday,TimeZone.getTimeZone("UTC"))=="AM Sunday") },
+        "same name distinct IDs" to { check(workout(input(),"a",s=WorkoutSessionInfo("AM Monday")).workoutSessionId!=workout(input(),"b",s=WorkoutSessionInfo("AM Monday")).workoutSessionId) },
+        "zero RIR differs from unknown" to { val e=workout(input(rir=listOf(0,null,5))).workout!!.exercises.single().input;check(e.rirBySet==listOf(0,null,5));check(e.setsText().contains("0 RIR") && e.setsText().contains("5+ RIR")) },
+        "all unknown RIR canonicalised" to { check(workout(input(rir=listOf(null,null,null))).workout!!.exercises.single().input.rirBySet.isEmpty()) },
+        "invalid RIR rejected" to { rejects { workout(input(rir=listOf(1,2))) };rejects { workout(input(rir=listOf(1,2,6))) } },
+        "holds reject repetition RIR" to { rejects { workout(ExerciseInput("Plank",null,null,listOf(30),rirBySet=listOf(1))) };rejects { workout(ExerciseInput("Plank",null,null,listOf(30),strengthTarget=target)) } },
+        "target and metadata validation" to { rejects { StrengthTarget(3,12,8) };rejects { WorkoutSessionInfo(" ") };rejects { WorkoutSessionInfo("AM Monday",rpe=0) };rejects { WorkoutSessionInfo("AM Monday",bodyweightCentiKg=0) };rejects { workout(input().copy(variation=" ")) } },
+        "double progression readiness" to { check(StrengthProgression.decision(input())==ProgressionDecision.CONSIDER_PROGRESSION) },
+        "build reps first" to { check(StrengthProgression.decision(input(reps=listOf(12,10,9)))==ProgressionDecision.KEEP_BUILDING) },
+        "below minimum and insufficient sets" to { check(StrengthProgression.decision(input(reps=listOf(7,9,8)))==ProgressionDecision.REVIEW_DIFFICULTY);check(StrengthProgression.decision(input(reps=listOf(12,12),load=listOf(0,0),rir=listOf(2,2)))==ProgressionDecision.INSUFFICIENT_SETS) },
+        "missing effort or technique" to { check(StrengthProgression.decision(input(rir=listOf(null,2,2)))==ProgressionDecision.INSUFFICIENT_EVIDENCE);check(StrengthProgression.decision(input().copy(techniqueConsistent=false))==ProgressionDecision.INSUFFICIENT_EVIDENCE);check(StrengthProgression.decision(input(rir=listOf(0,1,2)))==ProgressionDecision.KEEP_BUILDING) },
+        "unknown or mixed resistance" to { check(StrengthProgression.decision(input(load=listOf(null,0,0)))==ProgressionDecision.INSUFFICIENT_EVIDENCE);check(StrengthProgression.decision(input(load=listOf(0,100,0)))==ProgressionDecision.INSUFFICIENT_EVIDENCE) },
+        "hold progression uses seconds" to { val e=ExerciseInput("Plank",null,null,listOf(60,60),listOf(0,0),strengthTarget=StrengthTarget(2,30,60),techniqueConsistent=true);check(StrengthProgression.decision(e)==ProgressionDecision.CONSIDER_PROGRESSION) },
+        "comparison respects load" to { val c=StrengthProgression.compareSets(input(reps=listOf(10,10,10),load=listOf(0,null,100)),input());check(c.map{it.quantityDelta}==listOf(2,null,null));check(c[0].sameRecordedLoad && !c[1].sameRecordedLoad) },
+        "different variation not comparable" to { check(StrengthProgression.compareSets(input(),input().copy(variation="Wide grip")).isEmpty());check(StrengthProgression.compareSets(input(),input().copy(name="Decline Push-up")).isEmpty()) },
+        "prior exercise excludes future/current" to { val current=workout(input(),"current",monday+100);val before=workout(input(reps=listOf(10,10,10)),"old",monday);val future=workout(input(reps=listOf(9,9,9)),"future",monday+200);val different=workout(input().copy(variation="Wide"),"other",monday+50);check(StrengthProgression.previousExercise(current,input(),listOf(future,current,different,before))==before.workout!!.exercises.single().input) },
+        "names alone do not establish equivalence" to { val a=workout(input(),s=WorkoutSessionInfo("AM Monday")).workout!!;val b=workout(input(reps=listOf(11,11,11)),s=WorkoutSessionInfo("Push day")).workout!!;val c=workout(input(load=listOf(100,100,100)),s=WorkoutSessionInfo("AM Monday")).workout!!;check(StrengthProgression.sameSessionConfiguration(a,b));check(!StrengthProgression.sameSessionConfiguration(a,c)) },
+        "legacy unknown load comparison" to { val a=workout(ExerciseInput("Push-up",null,null,listOf(10)),"old",monday);val b=workout(ExerciseInput("Push-up",null,null,listOf(12)),"new",monday+1);check(ActivityComparison.describe(b,listOf(a)).contains("added load differs or is unrecorded")) },
+        "running IDs and titles unchanged" to { val r=ActivityRecord("run",monday,run=RunningCalculator.analyze(RunInput("Easy run",300,25,0,null)));check(r.workoutSessionId==null && r.title=="Easy run" && r.run!!.distanceKm==3.0) },
+        "per-leg and hold totals unchanged" to { val w=FitnessCalculator.analyzeWorkout(listOf(ExerciseInput("Bulgarian Split Squat",null,null,listOf(8,9)),ExerciseInput("Hollow Body Hold",null,null,listOf(25,30))));check(w.actual==34 && w.holdSeconds==55 && w.sets==4) }
+    )
+    @JvmStatic fun main(args:Array<String>) { val c=cases();c.forEach { (n,f)->f();println("PASS $n") };println("${c.size}/${c.size} strength foundation checks passed") }
+}
