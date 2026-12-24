@@ -88,6 +88,6 @@ See the completed test evidence document in the assignment submission. The Andro
 - Student number: [2025471384]
 - Group / programme: [CS2703B2]
 - Repository: https://github.com/idinder/RepStride
-- Demonstration: [LATER]
+- Demonstration: [https://www.youtube.com/watch?v=Yqz2c6PCwno&list=PLK2TzPP-1ffk&index=4]
 
 AI-assisted development is documented in the accompanying AI Use Declaration. © 2026 RepStride. All rights reserved.
